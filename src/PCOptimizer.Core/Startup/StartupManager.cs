@@ -19,14 +19,19 @@ public static class StartupManager
 
     public static List<StartupItem> ScanAll(bool includeTasks = true, bool includeServices = true)
     {
+        // Kick off slower providers in parallel while reading fast Run keys & Startup folders.
+        Task<List<StartupItem>>? tasksJob = includeTasks ? Task.Run(() => ScanTasks().ToList()) : null;
+        Task<List<StartupItem>>? servicesJob = includeServices ? Task.Run(() => ScanServices().ToList()) : null;
+
         var items = new List<StartupItem>();
         items.AddRange(ScanRun(RegistryHive.CurrentUser, RunKey, StartupSource.RunUser));
         items.AddRange(ScanRun(RegistryHive.LocalMachine, RunKey, StartupSource.RunMachine));
         items.AddRange(ScanRun(RegistryHive.LocalMachine, RunKey32, StartupSource.RunMachine32));
         items.AddRange(ScanFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup), StartupSource.StartupFolderUser));
         items.AddRange(ScanFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), StartupSource.StartupFolderCommon));
-        if (includeTasks) items.AddRange(ScanTasks());
-        if (includeServices) items.AddRange(ScanServices());
+
+        if (tasksJob is not null) items.AddRange(tasksJob.GetAwaiter().GetResult());
+        if (servicesJob is not null) items.AddRange(servicesJob.GetAwaiter().GetResult());
         return items;
     }
 
@@ -110,6 +115,21 @@ public static class StartupManager
 
     // ---------- Services ----------
 
+    // Built-in deny list of critical Windows & security services that must never be offered or modified.
+    private static readonly HashSet<string> ProtectedServices = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "WinDefend", "WdNisSvc", "Sense", "SecurityHealthService", "mpssvc", "BFE",
+        "RpcSs", "RpcEptMapper", "DcomLaunch", "LSM", "EventLog", "PlugPlay", "Power",
+        "ProfSvc", "SamSs", "Schedule", "SystemEventsBroker", "UserManager", "CryptSvc",
+        "wuauserv", "UsoSvc", "WaaSMedicSvc", "TrustedInstaller", "BITS", "Dhcp", "Dnscache",
+        "LanmanWorkstation", "LanmanServer", "Netman", "NlaSvc", "nsi", "TermService",
+        "VaultSvc", "Winmgmt", "AudioSrv", "AudioEndpointBuilder", "CoreMessagingRegistrar",
+        "BrokerInfrastructure", "StateRepository", "DeviceInstall", "FontCache",
+        "TimeBrokerSvc", "W32Time", "gpsvc", "KeyIso", "Netlogon", "NcbService",
+    };
+
+    public static bool IsProtectedService(string serviceName) => ProtectedServices.Contains(serviceName);
+
     private static IEnumerable<StartupItem> ScanServices()
     {
         var result = new List<StartupItem>();
@@ -122,6 +142,8 @@ public static class StartupManager
         {
             using (svc)
             {
+                if (IsProtectedService(svc.ServiceName)) continue;
+
                 ServiceStartMode mode;
                 try { mode = svc.StartType; }
                 catch (InvalidOperationException) { continue; }
@@ -215,7 +237,7 @@ public static class StartupManager
 
     internal static bool SetServiceStart(string service, string mode)
     {
-        if (mode is not ("auto" or "demand")) return false;
+        if (mode is not ("auto" or "demand") || IsProtectedService(service)) return false;
         var r = Tools.Run(Tools.System32("sc.exe"), ["config", service, "start=", mode], TimeSpan.FromSeconds(30));
         return r.Ok;
     }
@@ -278,6 +300,8 @@ public static class CommandLine
         if (c.StartsWith(@"\??\", StringComparison.Ordinal)) c = c[4..];
         if (c.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase))
             c = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + c[11..];
+        else if (c.StartsWith(@"System32\", StringComparison.OrdinalIgnoreCase) || c.StartsWith(@"SysWOW64\", StringComparison.OrdinalIgnoreCase))
+            c = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), c);
 
         if (c.StartsWith('"'))
         {

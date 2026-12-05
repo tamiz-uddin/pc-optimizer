@@ -6,43 +6,79 @@
     xmlns:vm="using:PCOptimizer.App.ViewModels"
     xmlns:perf="using:PCOptimizer.Core.Performance">
 
-    <ScrollViewer>
-        <StackPanel Spacing="16" MaxWidth="1100">
-            <TextBlock Text="Performance" Style="{StaticResource TitleTextBlockStyle}" />
-
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Power plan" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <ComboBox ItemsSource="{x:Bind ViewModel.Plans}" SelectedItem="{x:Bind ViewModel.ActivePlan, Mode=TwoWay}" MinWidth="300">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="perf:PowerPlan">
-                                <TextBlock Text="{x:Bind Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="1180" Padding="0,0,16,16">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Power &amp; Profiles" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Control Windows power plans, EcoQoS efficiency rules, and reversible app profiles." Style="{StaticResource PageSubtitleStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-            </Border>
+                <Button Grid.Column="1" Content="Save profiles" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" Click="Save_Click" />
+            </Grid>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Automatic" Style="{StaticResource SubtitleTextBlockStyle}" />
-                    <ToggleSwitch Header="Put busy background apps in efficiency mode automatically" IsOn="{x:Bind ViewModel.AutoEfficiency, Mode=TwoWay}" />
-                    <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Text="Apps without a window that use more than 10% CPU for a minute get low priority and Windows 11 power throttling. Windows components are never touched." />
-                    <ToggleSwitch Header="Turn a profile on while one of its trigger apps is running" IsOn="{x:Bind ViewModel.AutoSwitch, Mode=TwoWay}" />
-                </StackPanel>
-            </Border>
+            <!-- Top 2-column control cards -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
 
-            <TextBlock Text="Profiles" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Style="{StaticResource IconTileStyle}">
+                                <FontIcon Glyph="&#xE945;" FontSize="16" Foreground="#F59E0B" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="POWER PLAN" Style="{StaticResource SectionEyebrowStyle}" />
+                                <TextBlock Text="Active Windows scheme" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ComboBox ItemsSource="{x:Bind ViewModel.Plans}" SelectedItem="{x:Bind ViewModel.ActivePlan, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="perf:PowerPlan">
+                                    <TextBlock Text="{x:Bind Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{x:Bind ViewModel.Status, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Style="{StaticResource IconTileStyle}">
+                                <FontIcon Glyph="&#xEC0A;" FontSize="16" Foreground="#22C55E" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="AUTOMATION" Style="{StaticResource SectionEyebrowStyle}" />
+                                <TextBlock Text="Intelligent background throttling" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ToggleSwitch Header="Auto-apply Efficiency Mode to busy background apps" IsOn="{x:Bind ViewModel.AutoEfficiency, Mode=TwoWay}" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="Background apps without a visible window using >10% CPU for 60 s receive low priority and EcoQoS throttling. Windows components are never touched." />
+                        <ToggleSwitch Header="Auto-switch profiles when a trigger app launches" IsOn="{x:Bind ViewModel.AutoSwitch, Mode=TwoWay}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock Text="PERFORMANCE PROFILES" Style="{StaticResource SectionEyebrowStyle}" Margin="0,4,0,-6" />
+
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.Profiles}">
                 <ItemsRepeater.Layout>
-                    <StackLayout Spacing="8" />
+                    <StackLayout Spacing="12" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProfileRow">
                         <Border Style="{StaticResource CardStyle}">
-                            <Grid ColumnSpacing="16" RowSpacing="8">
+                            <Grid ColumnSpacing="16" RowSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
@@ -53,10 +89,25 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <TextBlock Text="On" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Visibility="{x:Bind IsActive, Mode=OneWay}" />
+
+                                <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+                                    <Border Style="{StaticResource IconTileStyle}">
+                                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                            <Border Style="{StaticResource SuccessPillStyle}" Visibility="{x:Bind IsActive, Mode=OneWay}">
+                                                <TextBlock Text="Active" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{x:Bind Subtitle}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
                                 </StackPanel>
+
+                                <Button Grid.Column="2" Content="{x:Bind ActionLabel, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}"
+                                        MinWidth="112" VerticalAlignment="Center" Tag="{x:Bind}" Click="Toggle_Click" />
+
                                 <ComboBox Grid.Row="1" Header="Power plan" ItemsSource="{x:Bind Plans}" SelectedItem="{x:Bind SelectedPlan, Mode=TwoWay}" HorizontalAlignment="Stretch">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="perf:PowerPlan">
@@ -64,16 +115,18 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <TextBox Grid.Row="1" Grid.Column="1" Header="Apps to put in efficiency mode" PlaceholderText="e.g. OneDrive.exe, Teams.exe" Text="{x:Bind ThrottleApps, Mode=TwoWay}" />
-                                <TextBox Grid.Row="2" Grid.Column="1" Header="Turn on automatically when these run" PlaceholderText="e.g. game.exe" Text="{x:Bind TriggerApps, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="2" Text="{x:Bind Status, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Bottom" />
-                                <Button Grid.Column="2" Grid.RowSpan="3" VerticalAlignment="Center" Content="Turn on / off" Tag="{x:Bind}" Click="Toggle_Click" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Header="Apps to throttle (comma-separated)"
+                                         PlaceholderText="e.g. OneDrive.exe, Teams.exe" Text="{x:Bind ThrottleApps, Mode=TwoWay}" />
+
+                                <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Header="Auto-activate when these apps run"
+                                         PlaceholderText="e.g. Cyberpunk2077.exe, valorant.exe" Text="{x:Bind TriggerApps, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{x:Bind Status, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxWidth="220" VerticalAlignment="Bottom" />
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
-            <Button Content="Save profiles" Click="Save_Click" />
         </StackPanel>
     </ScrollViewer>
 </Page>

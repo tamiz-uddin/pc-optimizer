@@ -6,20 +6,52 @@
     Title="PC Optimizer">
 
     <Window.SystemBackdrop>
-        <MicaBackdrop />
+        <MicaBackdrop Kind="BaseAlt" />
     </Window.SystemBackdrop>
 
     <Grid>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OpenAgentShortcut_Invoked" />
+        </Grid.KeyboardAccelerators>
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="AppTitleBar" Padding="16,0,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE945;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                <TextBlock Text="PC Optimizer" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+        <!-- Premium Custom Title Bar with Live System Status Pill -->
+        <Grid x:Name="AppTitleBar" Padding="16,0,148,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Width="26" Height="26" CornerRadius="7"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}">
+                    <FontIcon Glyph="&#xE945;" FontSize="13" Foreground="White"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="PC Optimizer" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Border Style="{StaticResource PillBadgeStyle}" Padding="7,1">
+                    <TextBlock Text="4.0" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Border>
             </StackPanel>
+
+            <Border Grid.Column="2" Style="{StaticResource PillBadgeStyle}" Padding="10,4" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#22C55E" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TitleCpuText" Text="CPU --" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="·" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TitleMemText" Text="RAM --" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <Border x:Name="TitleProfilePill" Style="{StaticResource AccentPillStyle}" Padding="7,1" Visibility="Collapsed">
+                        <TextBlock x:Name="TitleProfileText" FontSize="10" FontWeight="SemiBold" Foreground="White" />
+                    </Border>
+                </StackPanel>
+            </Border>
         </Grid>
 
         <NavigationView
@@ -28,27 +60,36 @@
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="True"
             PaneDisplayMode="Left"
-            OpenPaneLength="220"
+            OpenPaneLength="212"
+            CompactPaneLength="48"
             SelectionChanged="Nav_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Dashboard" Tag="dashboard" Icon="Home" />
-                <NavigationViewItem Content="Health" Tag="health">
+                <NavigationViewItemHeader Content="Overview" />
+                <NavigationViewItem Content="Dashboard" Tag="dashboard">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="AI Agent" Tag="agent" ToolTipService.ToolTip="Open AI Agent (Ctrl+K)">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE99A;" Foreground="#A855F7" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Health &amp; Security" Tag="health">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE95E;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItemSeparator />
+
+                <NavigationViewItemHeader Content="Performance" />
                 <NavigationViewItem Content="Processes" Tag="processes">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Activity" Tag="activity">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon>
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Performance" Tag="performance">
+                <NavigationViewItem Content="Power &amp; Profiles" Tag="performance">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xEC4A;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Startup" Tag="startup">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7E8;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItemSeparator />
+
+                <NavigationViewItemHeader Content="Storage &amp; Apps" />
                 <NavigationViewItem Content="Cleaner" Tag="cleaner">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE74D;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
@@ -58,12 +99,13 @@
                 <NavigationViewItem Content="Apps" Tag="apps">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE71D;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
+
                 <NavigationViewItemSeparator />
-                <NavigationViewItem Content="History" Tag="history">
+                <NavigationViewItem Content="History &amp; Undo" Tag="history">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
-            <Frame x:Name="ContentFrame" Padding="32,8,32,24" />
+            <Frame x:Name="ContentFrame" Padding="24,10,20,20" />
         </NavigationView>
     </Grid>
 </Window>

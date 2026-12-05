@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using PCOptimizer.App.Services;
 using PCOptimizer.Core;
 using PCOptimizer.Core.Cleaning;
+using PCOptimizer.Core.Intelligence;
 using PCOptimizer.Core.Journal;
 using PCOptimizer.Core.Monitoring;
 using PCOptimizer.Core.Storage;
@@ -42,6 +43,23 @@ public sealed class DuplicateGroupRow(DuplicateGroup group)
     public List<DuplicateFileRow> Files { get; } = group.Files.Select(f => new DuplicateFileRow(f)).ToList();
 }
 
+public sealed partial class RecommendationRow : ObservableObject
+{
+    public RecommendationRow(StorageRecommendation rec)
+    {
+        Item = rec;
+        IsSelected = true;
+    }
+
+    public StorageRecommendation Item { get; }
+    public string Category => Item.Category;
+    public string Name => Item.Name;
+    public string Path => Item.Path;
+    public string Reason => Item.Reason;
+    public string SizeText => ByteSize.Format(Item.Bytes);
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+}
+
 public sealed partial class StorageViewModel : ObservableObject
 {
     private CancellationTokenSource? _cts;
@@ -52,8 +70,10 @@ public sealed partial class StorageViewModel : ObservableObject
         Locations.Add(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         Location = Locations.FirstOrDefault() ?? @"C:\";
         DuplicateFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        AdvisorFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         Status = "";
         DuplicateStatus = "";
+        AdvisorStatus = "Scans for stale node_modules/.venv/target folders and old large Downloads installers.";
         MinSize = MinSizes[1];
     }
 
@@ -63,6 +83,7 @@ public sealed partial class StorageViewModel : ObservableObject
     public ObservableCollection<FolderRow> Children { get; } = [];
     public ObservableCollection<FileRow> LargestFiles { get; } = [];
     public ObservableCollection<DuplicateGroupRow> Duplicates { get; } = [];
+    public ObservableCollection<RecommendationRow> Recommendations { get; } = [];
     public string[] MinSizes { get; } = ["100 KB", "1 MB", "10 MB", "100 MB"];
 
     [ObservableProperty] public partial string Location { get; set; }
@@ -74,6 +95,10 @@ public sealed partial class StorageViewModel : ObservableObject
     [ObservableProperty] public partial string MinSize { get; set; }
     [ObservableProperty] public partial string DuplicateStatus { get; set; }
     [ObservableProperty] public partial bool IsFindingDuplicates { get; set; }
+
+    [ObservableProperty] public partial string AdvisorFolder { get; set; }
+    [ObservableProperty] public partial string AdvisorStatus { get; set; }
+    [ObservableProperty] public partial bool IsAdvising { get; set; }
 
     public event Action? CurrentChanged;
 
@@ -169,5 +194,42 @@ public sealed partial class StorageViewModel : ObservableObject
         Duplicates.Clear();
         foreach (var g in remaining) Duplicates.Add(new DuplicateGroupRow(g));
         return $"{chosen.Count} files ({ByteSize.Format(freed)}) moved to the Recycle Bin. Restore them from there if needed.";
+    }
+
+    // ---------- Smart Advisor ----------
+
+    public async Task RunAdvisorAsync()
+    {
+        Cancel();
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+        IsAdvising = true;
+        Recommendations.Clear();
+        var progress = new Progress<string>(s => AdvisorStatus = s);
+        try
+        {
+            string root = AdvisorFolder;
+            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            var list = await Task.Run(() => SmartStorageAdvisor.Analyze(root, downloads, progress: progress, ct: ct), ct);
+            foreach (var r in list.Take(200)) Recommendations.Add(new RecommendationRow(r));
+            AdvisorStatus = list.Count == 0
+                ? "Looking clean — no stale dev folders or old large Downloads found."
+                : $"{list.Count} suggestion(s) found · {ByteSize.Format(list.Sum(r => r.Bytes))} safely reclaimable (via Recycle Bin).";
+        }
+        catch (OperationCanceledException) { AdvisorStatus = "Analysis cancelled."; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException) { AdvisorStatus = e.Message; }
+        finally { IsAdvising = false; }
+    }
+
+    public string RecycleSelectedRecommendations()
+    {
+        var chosen = Recommendations.Where(r => r.IsSelected).ToList();
+        if (chosen.Count == 0) return "Nothing selected.";
+        if (!RecycleBin.Send(chosen.Select(c => c.Path).ToList())) return "Some items could not be moved to the Recycle Bin.";
+        long freed = chosen.Sum(c => c.Item.Bytes);
+        AppServices.UserJournal.Add($"Smart Advisor moved {chosen.Count} item(s) ({ByteSize.Format(freed)}) to the Recycle Bin", UndoKind.None, null, false);
+        foreach (var c in chosen) Recommendations.Remove(c);
+        AdvisorStatus = $"{chosen.Count} item(s) ({ByteSize.Format(freed)}) moved to the Recycle Bin.";
+        return $"{chosen.Count} item(s) ({ByteSize.Format(freed)}) moved to the Recycle Bin. Restore them from there if needed.";
     }
 }

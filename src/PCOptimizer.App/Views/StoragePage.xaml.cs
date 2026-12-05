@@ -36,6 +36,18 @@ public sealed partial class StoragePage : Page
         if (e.ClickedItem is FolderRow row && row.Node.Children.Count > 0) ViewModel.Open(row.Node);
     }
 
+    private static readonly Windows.UI.Color[] TreemapPalette =
+    [
+        Windows.UI.Color.FromArgb(225, 59, 130, 246),  // electric blue
+        Windows.UI.Color.FromArgb(225, 99, 102, 241),  // indigo
+        Windows.UI.Color.FromArgb(225, 139, 92, 246),  // violet
+        Windows.UI.Color.FromArgb(225, 14, 165, 233),  // sky
+        Windows.UI.Color.FromArgb(225, 20, 184, 166),  // teal
+        Windows.UI.Color.FromArgb(225, 16, 185, 129),  // emerald
+        Windows.UI.Color.FromArgb(225, 245, 158, 11),  // amber
+        Windows.UI.Color.FromArgb(225, 244, 63, 94),   // rose
+    ];
+
     /// <summary>Draws the current folder's children as a squarified treemap.</summary>
     private void DrawMap()
     {
@@ -47,40 +59,44 @@ public sealed partial class StoragePage : Page
         var items = node.Children.Where(c => c.Size > 0).Take(60).ToList();
         if (node.FilesSize > 0) items.Add(new FolderNode("(files)", node.FullPath, node)); // placeholder for loose files
         var weights = items.Select(i => (double)(i.Name == "(files)" ? node.FilesSize : i.Size)).ToList();
-        var accent = (Windows.UI.Color)Application.Current.Resources["SystemAccentColor"];
 
         foreach (var r in Treemap.Layout(weights, 0, 0, w, h))
         {
             var item = items[r.Index];
             bool files = item.Name == "(files)";
-            double shade = 0.35 + 0.5 * (1 - (double)r.Index / Math.Max(1, items.Count));
+            var baseColor = files
+                ? Windows.UI.Color.FromArgb(190, 100, 116, 139)
+                : TreemapPalette[r.Index % TreemapPalette.Length];
             var rect = new Rectangle
             {
-                Width = Math.Max(0, r.Width - 2),
-                Height = Math.Max(0, r.Height - 2),
-                Fill = new SolidColorBrush(files ? Colors.Gray : Windows.UI.Color.FromArgb((byte)(255 * shade), accent.R, accent.G, accent.B)),
-                RadiusX = 4,
-                RadiusY = 4,
+                Width = Math.Max(0, r.Width - 3),
+                Height = Math.Max(0, r.Height - 3),
+                Fill = new SolidColorBrush(baseColor),
+                Stroke = new SolidColorBrush(Windows.UI.Color.FromArgb(48, 255, 255, 255)),
+                StrokeThickness = 1,
+                RadiusX = 6,
+                RadiusY = 6,
             };
-            Canvas.SetLeft(rect, r.X + 1);
-            Canvas.SetTop(rect, r.Y + 1);
+            Canvas.SetLeft(rect, r.X + 1.5);
+            Canvas.SetTop(rect, r.Y + 1.5);
             ToolTipService.SetToolTip(rect, $"{(files ? "Files in this folder" : item.Name)}\n{ByteSize.Format((long)weights[r.Index])}");
             if (!files && item.Children.Count > 0) rect.Tapped += (_, _) => ViewModel.Open(item);
             Map.Children.Add(rect);
 
-            if (r.Width > 70 && r.Height > 34)
+            if (r.Width > 72 && r.Height > 36)
             {
                 var label = new TextBlock
                 {
                     Text = $"{(files ? "Files" : item.Name)}\n{ByteSize.Format((long)weights[r.Index])}",
                     Foreground = new SolidColorBrush(Colors.White),
                     FontSize = 12,
-                    MaxWidth = r.Width - 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    MaxWidth = r.Width - 14,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     IsHitTestVisible = false,
                 };
-                Canvas.SetLeft(label, r.X + 8);
-                Canvas.SetTop(label, r.Y + 6);
+                Canvas.SetLeft(label, r.X + 9);
+                Canvas.SetTop(label, r.Y + 7);
                 Map.Children.Add(label);
             }
         }
@@ -131,5 +147,20 @@ public sealed partial class StoragePage : Page
         if (count == 0) return;
         if (!await Ui.ConfirmAsync(XamlRoot, $"Move {count} files to the Recycle Bin?", "You can restore them from the Recycle Bin.", "Move")) return;
         await Ui.MessageAsync(XamlRoot, "Duplicate files", ViewModel.RecycleSelectedDuplicates());
+    }
+
+    private async void ChooseAdvisorFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (await PickFolderAsync() is { } path) ViewModel.AdvisorFolder = path;
+    }
+
+    private async void RunAdvisor_Click(object sender, RoutedEventArgs e) => await ViewModel.RunAdvisorAsync();
+
+    private async void RecycleRecommendations_Click(object sender, RoutedEventArgs e)
+    {
+        int count = ViewModel.Recommendations.Count(r => r.IsSelected);
+        if (count == 0) return;
+        if (!await Ui.ConfirmAsync(XamlRoot, $"Move {count} item(s) to the Recycle Bin?", "You can restore them from the Recycle Bin anytime.", "Move")) return;
+        await Ui.MessageAsync(XamlRoot, "Smart Advisor", ViewModel.RecycleSelectedRecommendations());
     }
 }

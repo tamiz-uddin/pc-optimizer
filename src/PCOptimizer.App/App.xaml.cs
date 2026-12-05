@@ -67,6 +67,8 @@ public partial class App : Application
         if (_exiting) return;
         _exiting = true;
         Log.Info("App exiting.");
+        if (AppServices.Profiles.ActiveId is not null)
+            AppServices.Profiles.Deactivate();
         AppServices.Monitor.Stop();
         _tray?.Dispose();
         _tray = null;

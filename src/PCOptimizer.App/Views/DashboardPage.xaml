@@ -6,59 +6,264 @@
     xmlns:controls="using:PCOptimizer.App.Controls"
     xmlns:vm="using:PCOptimizer.App.ViewModels">
 
-    <ScrollViewer>
-        <StackPanel Spacing="16" MaxWidth="1100" HorizontalAlignment="Stretch">
-            <Grid>
-                <TextBlock Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
-                <TextBlock Text="{x:Bind ViewModel.UptimeText, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="1180" HorizontalAlignment="Stretch" Padding="0,0,16,16">
+            <!-- Header -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Dashboard" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Real-time hardware telemetry, power state, and storage overview." Style="{StaticResource PageSubtitleStyle}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Border Grid.Column="1" Style="{StaticResource PillBadgeStyle}" Padding="12,6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE916;" FontSize="13" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.UptimeText, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
             </Grid>
 
+            <!-- Offline Memory-Leak Anomaly Alert (shown automatically when detected) -->
+            <InfoBar Title="Possible memory leak detected (offline monitor)" Severity="Warning"
+                     IsOpen="{x:Bind ViewModel.HasAnomaly, Mode=OneWay}" IsClosable="False"
+                     Message="{x:Bind ViewModel.AnomalySummary, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button Content="Inspect Processes" Tag="processes" Click="QuickNav_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <!-- Quick Actions (Grid-based so text never overflows or clips) -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10" Tag="health" Click="QuickNav_Click">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTileStyle}" Width="34" Height="34">
+                            <FontIcon Glyph="&#xE95E;" FontSize="15" Foreground="#22C55E" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="Health" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Disk &amp; security" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10" Tag="cleaner" Click="QuickNav_Click">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTileStyle}" Width="34" Height="34">
+                            <FontIcon Glyph="&#xE74D;" FontSize="15" Foreground="#3B82F6" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="Cleaner" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Temp &amp; caches" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
+                <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10" Tag="processes" Click="QuickNav_Click">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTileStyle}" Width="34" Height="34">
+                            <FontIcon Glyph="&#xE9D9;" FontSize="15" Foreground="#A855F7" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="Processes" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="CPU, GPU &amp; Eco" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
+                <Button Grid.Column="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10" Tag="performance" Click="QuickNav_Click">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource IconTileStyle}" Width="34" Height="34">
+                            <FontIcon Glyph="&#xEC4A;" FontSize="15" Foreground="#F59E0B" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="Profiles" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Power presets" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </Grid>
+
+            <!-- Spacious 2-Column CPU & Memory Telemetry Row -->
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Processor" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.CpuText, Mode=OneWay}" Style="{StaticResource DisplayTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.CpuDetail}" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <controls:Sparkline x:Name="CpuSpark" Height="72" Margin="0,12,0,0" />
+                <!-- CPU Card -->
+                <Border Style="{StaticResource CardStyle}" Padding="20,18">
+                    <Grid RowSpacing="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="PROCESSOR" Style="{StaticResource SectionEyebrowStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.CpuText, Mode=OneWay}" Style="{StaticResource HeroMetricStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.CpuDetail}" Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <controls:RadialGauge Grid.Column="1" Width="78" Height="78" VerticalAlignment="Center"
+                                                  Value="{x:Bind ViewModel.CpuPercent, Mode=OneWay}" Label="CPU" />
+                        </Grid>
+                        <controls:Sparkline Grid.Row="1" x:Name="CpuSpark" Height="76" />
+                    </Grid>
+                </Border>
+
+                <!-- Memory Card -->
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="20,18">
+                    <Grid RowSpacing="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="MEMORY" Style="{StaticResource SectionEyebrowStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.MemoryText, Mode=OneWay}" Style="{StaticResource HeroMetricStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind ViewModel.CommitDetail, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <controls:RadialGauge Grid.Column="1" Width="78" Height="78" VerticalAlignment="Center"
+                                                  Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" Label="RAM" />
+                        </Grid>
+                        <controls:Sparkline Grid.Row="1" x:Name="MemorySpark" Height="76" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Compact 4-Column System Pulse Strip -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" Padding="16,12">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="TOP ACTIVITY" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.TopProcessText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Memory" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.MemoryText, Mode=OneWay}" Style="{StaticResource DisplayTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <controls:Sparkline x:Name="MemorySpark" Height="72" Margin="0,12,0,0" />
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16,12">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="PROCESSES" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ProcessCountText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16,12">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="POWER PLAN" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ActivePlanText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Style="{StaticResource CardStyle}" Padding="16,12">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="ACTIVE PROFILE" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ActiveProfileText, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Storage" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <!-- Storage Drives Card -->
+            <Border Style="{StaticResource CardStyle}" Padding="20,16">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="STORAGE DRIVES" Style="{StaticResource SectionEyebrowStyle}" />
+                            <TextBlock Text="Connected fixed volumes" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Analyze Storage" VerticalAlignment="Center" Tag="storage" Click="QuickNav_Click" />
+                    </Grid>
                     <ItemsRepeater ItemsSource="{x:Bind ViewModel.Drives}">
                         <ItemsRepeater.Layout>
-                            <StackLayout Spacing="14" />
+                            <StackLayout Spacing="10" />
                         </ItemsRepeater.Layout>
                         <ItemsRepeater.ItemTemplate>
                             <DataTemplate x:DataType="vm:DriveRow">
-                                <StackPanel Spacing="6">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon Glyph="&#xEDA2;" FontSize="16" />
-                                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                        <TextBlock Text="{x:Bind Detail, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Border Style="{StaticResource SubtleCardStyle}" Padding="14,10">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource IconTileStyle}" Width="32" Height="32">
+                                                <FontIcon Glyph="&#xEDA2;" FontSize="15" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                                    <TextBlock Text="{x:Bind Label, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <TextBlock Text="{x:Bind Detail, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Style="{StaticResource PillBadgeStyle}" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind PercentText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                            </Border>
+                                        </Grid>
+                                        <ProgressBar Value="{x:Bind UsedPercent, Mode=OneWay}" Maximum="100" Height="6" CornerRadius="3"
+                                                     Foreground="{x:Bind BarBrush, Mode=OneWay}" />
                                     </StackPanel>
-                                    <ProgressBar Value="{x:Bind UsedPercent, Mode=OneWay}" Maximum="100" Height="6" CornerRadius="3" />
-                                </StackPanel>
+                                </Border>
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>

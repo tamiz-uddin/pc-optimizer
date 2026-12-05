@@ -23,6 +23,13 @@ public sealed record AppSettings
     public bool AutoEfficiencyMode { get; init; }
     public List<PerformanceProfile> Profiles { get; init; } = DefaultProfiles();
 
+    // Opt-in AI Assistant ("Off" by default: zero network calls unless enabled by user).
+    public string AiProvider { get; init; } = "Off"; // "Off" | "Ollama" | "Gemini"
+    public string AiOllamaUrl { get; init; } = "http://localhost:11434";
+    public string AiModel { get; init; } = "llama3.2";
+    public string AiApiKeyProtected { get; init; } = "";
+    public string AiLanguage { get; init; } = "English"; // "English" | "Bangla"
+
     public static List<PerformanceProfile> DefaultProfiles() =>
     [
         new("game", "Game", PowerPlans.HighPerformance, [], []),

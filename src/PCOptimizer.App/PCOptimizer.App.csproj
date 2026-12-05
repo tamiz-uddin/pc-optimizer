@@ -43,6 +43,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="Launcher.cs" />
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -54,6 +55,14 @@
   <!-- Build the admin helper into <app output>\broker\ so the broker can verify its client path. -->
   <Target Name="BuildBrokerNextToApp" AfterTargets="Build">
     <MSBuild Projects="..\PCOptimizer.Broker\PCOptimizer.Broker.csproj" Targets="Build" Properties="Configuration=$(Configuration);OutDir=$(TargetDir)broker\" />
+  </Target>
+
+  <!-- Generate a clean single PCOptimizer.exe launcher in the project root after build. -->
+  <Target Name="BuildRootLauncher" AfterTargets="Build"
+          Inputs="Launcher.cs;Assets\app.ico"
+          Outputs="$(MSBuildProjectDirectory)\..\..\..\PCOptimizer.exe"
+          Condition="Exists('$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\csc.exe')">
+    <Exec Command="&quot;$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /optimize+ /target:winexe /platform:x64 /win32icon:&quot;$(MSBuildProjectDirectory)\Assets\app.ico&quot; /out:&quot;$(MSBuildProjectDirectory)\..\..\..\PCOptimizer.exe&quot; &quot;$(MSBuildProjectDirectory)\Launcher.cs&quot;" />
   </Target>
 
   <!--

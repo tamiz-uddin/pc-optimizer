@@ -1,11 +1,13 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using PCOptimizer.Core.Diagnostics;
 
 namespace PCOptimizer.App.Services;
 
 /// <summary>
-/// Notification-area icon owned by a hidden message-only window, so it keeps working after the
-/// XAML window is closed (which frees most of the UI's memory).
+/// Notification-area icon owned by a hidden top-level window (not HWND_MESSAGE, because
+/// message-only windows do not receive the broadcast TaskbarCreated message when explorer.exe
+/// restarts), so it keeps working after the XAML window is closed.
 /// </summary>
 public sealed unsafe partial class TrayIcon : IDisposable
 {
@@ -41,7 +43,8 @@ public sealed unsafe partial class TrayIcon : IDisposable
                 lpszClassName = (nint)className,
             };
             RegisterClassExW(&wc);
-            _hwnd = CreateWindowExW(0, className, className, 0, 0, 0, 0, 0, -3 /* HWND_MESSAGE */, 0, instance, 0);
+            // Hidden top-level window (parent = 0, never shown) so broadcast messages like TaskbarCreated arrive.
+            _hwnd = CreateWindowExW(0, className, className, 0, 0, 0, 0, 0, 0, 0, instance, 0);
         }
 
         _taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
@@ -66,21 +69,28 @@ public sealed unsafe partial class TrayIcon : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam)
     {
-        var self = _current;
-        if (self is not null)
+        try
         {
-            if (msg == WM_APP_TRAY)
+            var self = _current;
+            if (self is not null)
             {
-                uint mouse = (uint)(lParam & 0xFFFF);
-                if (mouse is WM_LBUTTONUP or WM_LBUTTONDBLCLK) self._open();
-                else if (mouse is WM_RBUTTONUP or WM_CONTEXTMENU) self.ShowMenu();
-                return 0;
+                if (msg == WM_APP_TRAY)
+                {
+                    uint mouse = (uint)(lParam & 0xFFFF);
+                    if (mouse is WM_LBUTTONUP or WM_LBUTTONDBLCLK) self._open();
+                    else if (mouse is WM_RBUTTONUP or WM_CONTEXTMENU) self.ShowMenu();
+                    return 0;
+                }
+                if (msg == _taskbarCreated && _taskbarCreated != 0)
+                {
+                    self.Add(); // Explorer restarted
+                    return 0;
+                }
             }
-            if (msg == _taskbarCreated && _taskbarCreated != 0)
-            {
-                self.Add(); // Explorer restarted
-                return 0;
-            }
+        }
+        catch (Exception e)
+        {
+            Log.Error("Tray WndProc error", e);
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
     }
@@ -94,6 +104,7 @@ public sealed unsafe partial class TrayIcon : IDisposable
         GetCursorPos(out POINT pt);
         SetForegroundWindow(_hwnd); // required so the menu closes when clicking elsewhere
         int cmd = TrackPopupMenu(menu, 0x0100 /* TPM_RETURNCMD */ | 0x0002 /* TPM_RIGHTBUTTON */, pt.X, pt.Y, 0, _hwnd, 0);
+        PostMessageW(_hwnd, 0 /* WM_NULL */, 0, 0); // ensures subsequent menu invocations dismiss cleanly
         DestroyMenu(menu);
         if (cmd == CmdOpen) _open();
         else if (cmd == CmdExit) _exit();
@@ -193,4 +204,8 @@ public sealed unsafe partial class TrayIcon : IDisposable
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(nint hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessageW(nint hwnd, uint msg, nint wParam, nint lParam);
 }

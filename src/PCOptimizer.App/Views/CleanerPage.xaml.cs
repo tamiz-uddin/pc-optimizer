@@ -14,7 +14,7 @@ public sealed partial class CleanerPage : Page
     private async void Clean_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.IsBusy) return;
-        var selected = ViewModel.Targets.Where(t => t.IsSelected).ToList();
+        var selected = ViewModel.AllTargets.Where(t => t.IsSelected).ToList();
         if (selected.Count == 0) return;
 
         var warned = ViewModel.SelectedWithWarnings.ToList();

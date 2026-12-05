@@ -17,16 +17,36 @@ public sealed partial class ProfileRow : ObservableObject
         ThrottleApps = string.Join(", ", profile.ThrottleApps);
         TriggerApps = string.Join(", ", profile.TriggerApps);
         Status = "";
+        ActionLabel = "Activate";
+        Glyph = profile.Id switch
+        {
+            "game" => "\uE7FC",     // gamepad
+            "focus" => "\uE708",    // quiet hours / moon
+            "battery" => "\uEBB8",  // battery saver
+            _ => "\uEC4A",
+        };
+        Subtitle = profile.Id switch
+        {
+            "game" => "Maximize responsiveness and throttle background apps during gaming.",
+            "focus" => "Balanced power with background distractions throttled.",
+            "battery" => "Extend battery runtime with Power Saver and aggressive throttling.",
+            _ => "Custom power and efficiency preset.",
+        };
     }
 
     public string Id { get; }
     public string Name { get; }
+    public string Glyph { get; }
+    public string Subtitle { get; }
     public IReadOnlyList<PowerPlan> Plans { get; }
     [ObservableProperty] public partial PowerPlan? SelectedPlan { get; set; }
     [ObservableProperty] public partial string ThrottleApps { get; set; }
     [ObservableProperty] public partial string TriggerApps { get; set; }
     [ObservableProperty] public partial bool IsActive { get; set; }
+    [ObservableProperty] public partial string ActionLabel { get; set; }
     [ObservableProperty] public partial string Status { get; set; }
+
+    partial void OnIsActiveChanged(bool value) => ActionLabel = value ? "Deactivate" : "Activate";
 
     public PerformanceProfile ToProfile() => new(Id, Name, SelectedPlan?.Id, Split(ThrottleApps), Split(TriggerApps));
 
@@ -62,7 +82,7 @@ public sealed partial class PerformanceViewModel : ObservableObject
     partial void OnActivePlanChanged(PowerPlan? value)
     {
         if (value is null || value.Active) return;
-        Status = PowerPlanManager.SetActive(value.Id) ? $"Power plan set to {value.Name}." : "Windows did not allow changing the power plan.";
+        Status = PowerPlanManager.SetActive(value.Id) ? $"Power plan switched to {value.Name}." : "Windows did not allow changing the power plan.";
     }
 
     partial void OnAutoSwitchChanged(bool value) => Save();

@@ -48,7 +48,9 @@ public static class HealthChecker
         using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         using var cbs = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
         using var wu = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
-        return cbs is not null || wu is not null;
+        using var sm = hklm.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
+        bool pendingRename = sm?.GetValue("PendingFileRenameOperations") is string[] ops && ops.Any(s => !string.IsNullOrWhiteSpace(s));
+        return cbs is not null || wu is not null || pendingRename;
     }
 
     private static void CheckPendingRestart(List<HealthFinding> f)
@@ -139,26 +141,89 @@ public static class HealthChecker
 
     public static UserSecurity ReadUserSecurity()
     {
-        bool? defender = null, firewall = null;
-        int? sigAge = null;
-        var r = Tools.PowerShell(SecurityScript, TimeSpan.FromSeconds(30));
-        if (r.Ok)
+        using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+
+        // Fast native registry + service checks (<1 ms, avoids spawning powershell.exe).
+        bool? firewall = ReadFirewallAllOn(hklm);
+        bool? defender = ReadDefenderRealtime(hklm);
+        int? sigAge = ReadDefenderSignatureAgeDays(hklm);
+
+        // Fallback to PowerShell only if native checks couldn't read Defender/Firewall at all.
+        if (defender is null && firewall is null)
         {
-            try
+            var r = Tools.PowerShell(SecurityScript, TimeSpan.FromSeconds(30));
+            if (r.Ok)
             {
-                var s = JsonSerializer.Deserialize(r.Output.Trim(), CoreJsonContext.Default.UserSecurity);
-                defender = s?.DefenderRealtime; sigAge = s?.DefenderSignatureAgeDays; firewall = s?.FirewallAllOn;
+                try
+                {
+                    var s = JsonSerializer.Deserialize(r.Output.Trim(), CoreJsonContext.Default.UserSecurity);
+                    defender ??= s?.DefenderRealtime;
+                    sigAge ??= s?.DefenderSignatureAgeDays;
+                    firewall ??= s?.FirewallAllOn;
+                }
+                catch (JsonException) { }
             }
-            catch (JsonException) { }
         }
 
-        using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         bool? secureBoot = hklm.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State")?.GetValue("UEFISecureBootEnabled") is int sb ? sb == 1 : null;
         bool smb1 = hklm.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\mrxsmb10") is not null;
         bool? uac = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System")?.GetValue("EnableLUA") is int lua ? lua == 1 : null;
         bool auDisabled = hklm.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU")?.GetValue("NoAutoUpdate") is int nau && nau == 1;
 
         return new UserSecurity(defender, sigAge, firewall, secureBoot, smb1, uac, auDisabled);
+    }
+
+    private static bool? ReadFirewallAllOn(RegistryKey hklm)
+    {
+        string[] profiles = ["DomainProfile", "StandardProfile", "PublicProfile"];
+        int read = 0;
+        foreach (string profile in profiles)
+        {
+            using var key = hklm.OpenSubKey($@"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\{profile}");
+            if (key?.GetValue("EnableFirewall") is int enabled)
+            {
+                read++;
+                if (enabled == 0) return false;
+            }
+        }
+        return read == profiles.Length ? true : null;
+    }
+
+    private static bool? ReadDefenderRealtime(RegistryKey hklm)
+    {
+        try
+        {
+            using var svc = new System.ServiceProcess.ServiceController("WinDefend");
+            if (svc.Status != System.ServiceProcess.ServiceControllerStatus.Running) return false;
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+
+        bool disabledDirect = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender\Real-Time Protection")?.GetValue("DisableRealtimeMonitoring") is int d1 && d1 == 1;
+        bool disabledPolicy = hklm.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection")?.GetValue("DisableRealtimeMonitoring") is int d2 && d2 == 1;
+        bool disabledAv = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender")?.GetValue("DisableAntiSpyware") is int d3 && d3 == 1;
+        return !(disabledDirect || disabledPolicy || disabledAv);
+    }
+
+    internal static int? ParseFileTimeAgeDays(byte[]? raw, DateTime utcNow)
+    {
+        if (raw is null || raw.Length != 8) return null;
+        long ft = BitConverter.ToInt64(raw, 0);
+        if (ft <= 0) return null;
+        try
+        {
+            var updated = DateTime.FromFileTimeUtc(ft);
+            return (int)Math.Max(0, (utcNow - updated).TotalDays);
+        }
+        catch (ArgumentOutOfRangeException) { return null; }
+    }
+
+    private static int? ReadDefenderSignatureAgeDays(RegistryKey hklm)
+    {
+        using var key = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender\Signature Updates");
+        return ParseFileTimeAgeDays(key?.GetValue("SignaturesLastUpdated") as byte[], DateTime.UtcNow);
     }
 
     public static List<HealthFinding> SecurityFindings(UserSecurity s, MachineSecurity? m)

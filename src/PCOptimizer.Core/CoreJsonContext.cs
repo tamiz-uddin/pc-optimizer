@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
+using PCOptimizer.Core.AI;
 using PCOptimizer.Core.Broker;
 using PCOptimizer.Core.Health;
 using PCOptimizer.Core.Journal;
+using PCOptimizer.Core.Processes;
 using PCOptimizer.Core.Settings;
 using PCOptimizer.Core.Startup;
 
@@ -16,4 +18,12 @@ namespace PCOptimizer.Core;
 [JsonSerializable(typeof(List<TaskInfo>))]
 [JsonSerializable(typeof(MachineHealth))]
 [JsonSerializable(typeof(UserSecurity))]
+[JsonSerializable(typeof(List<HistoryPoint>))]
+[JsonSerializable(typeof(OllamaGenerateRequest))]
+[JsonSerializable(typeof(OllamaGenerateResponse))]
+[JsonSerializable(typeof(GeminiRequest))]
+[JsonSerializable(typeof(GeminiResponse))]
+[JsonSerializable(typeof(OllamaJsonRequest))]
+[JsonSerializable(typeof(GeminiJsonRequest))]
+[JsonSerializable(typeof(AgentTurnResponse))]
 internal sealed partial class CoreJsonContext : JsonSerializerContext;

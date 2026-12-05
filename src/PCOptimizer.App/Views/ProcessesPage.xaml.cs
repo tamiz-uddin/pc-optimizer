@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PCOptimizer.App.Services;
 using PCOptimizer.App.ViewModels;
+using PCOptimizer.Core.AI;
 
 namespace PCOptimizer.App.Views;
 
@@ -39,4 +40,43 @@ public sealed partial class ProcessesPage : Page
     {
         if (ProcessList.SelectedItem is ProcessRow row && ProcessesViewModel.FilePathOf(row.Pid) is { } path) Ui.OpenFolder(path);
     }
+
+    private async void AskAi_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProcessList.SelectedItem is not ProcessRow row)
+        {
+            await Ui.MessageAsync(XamlRoot, "Ask AI", "Select a process from the list first.");
+            return;
+        }
+
+        if (!AiAssistant.IsConfigured(AppServices.Settings))
+        {
+            if (await Ui.ConfirmAsync(XamlRoot, "AI Assistant is off", "Enable Local Ollama (100% offline) or add a Gemini API key in Settings to use Ask AI.", "Open Settings"))
+                App.Window?.NavigateTo("settings");
+            return;
+        }
+
+        var latest = AppServices.Monitor.Latest.FirstOrDefault(p => p.Pid == row.Pid);
+        string? path = ProcessesViewModel.FilePathOf(row.Pid);
+
+        AiTitle.Text = $"AI Insight — {row.Name} (PID {row.Pid})";
+        AiResponseText.Text = "Analyzing process…";
+        AiBusy.IsActive = true;
+        AiPanel.Visibility = Visibility.Visible;
+
+        var res = await AiAssistant.ExplainProcessAsync(
+            AppServices.Settings,
+            row.Name,
+            row.Pid,
+            latest?.WorkingSetBytes ?? 0,
+            latest?.CpuPercent ?? 0,
+            latest?.GpuPercent ?? 0,
+            path,
+            row.HasWindow);
+
+        AiBusy.IsActive = false;
+        AiResponseText.Text = res.Text;
+    }
+
+    private void CloseAi_Click(object sender, RoutedEventArgs e) => AiPanel.Visibility = Visibility.Collapsed;
 }

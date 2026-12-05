@@ -160,6 +160,31 @@ public class StartupTests
         };
         Assert.Equal(2500, StartupManager.WithImpact([item], slow)[0].ImpactMs);
     }
+
+    [Fact]
+    public void ExpandsRelativeSystem32ServicePaths()
+    {
+        string? exe = CommandLine.ExtractExecutable(@"System32\svchost.exe -k netsvcs");
+        Assert.NotNull(exe);
+        Assert.True(PCOptimizer.Core.Security.Authenticode.IsUnderWindows(exe));
+    }
+
+    [Fact]
+    public void ProtectsCriticalWindowsServices()
+    {
+        Assert.True(StartupManager.IsProtectedService("WinDefend"));
+        Assert.True(StartupManager.IsProtectedService("RpcSs"));
+        Assert.False(StartupManager.IsProtectedService("ThirdPartyUpdater"));
+        Assert.False(StartupManager.SetServiceStart("WinDefend", "demand"));
+    }
+
+    [Fact]
+    public void KernelProcessImagePathMatchesCurrentProcess()
+    {
+        string? path = PipeClientInfo.GetProcessImagePath(Environment.ProcessId);
+        Assert.NotNull(path);
+        Assert.True(File.Exists(path));
+    }
 }
 
 public class StorageTests
@@ -390,5 +415,179 @@ public class ProcessTests
         Assert.False(PCOptimizer.Core.Performance.ProcessThrottler.CanThrottle("csrss"));
         Assert.False(PCOptimizer.Core.Performance.ProcessThrottler.CanThrottle("explorer"));
         Assert.True(PCOptimizer.Core.Performance.ProcessThrottler.CanThrottle("OneDrive"));
+    }
+}
+
+public class IntelligenceAndAiTests
+{
+    [Fact]
+    public void MemoryLeakDetectorFlagsSteadyGrowthOnly()
+    {
+        var detector = new PCOptimizer.Core.Intelligence.MemoryLeakDetector(
+            minGrowthBytes: 100L * 1024 * 1024,
+            minSamples: 5,
+            minDuration: TimeSpan.FromMinutes(2));
+
+        var t0 = new DateTime(2026, 12, 6, 10, 0, 0);
+        List<PCOptimizer.Core.Intelligence.MemoryAnomaly> last = [];
+        for (int i = 0; i < 6; i++)
+        {
+            var leaky = new ProcessInfo(500, "LeakyApp", (100L + i * 35L) * 1024 * 1024, 5);
+            var steady = new ProcessInfo(501, "SteadyApp", 200L * 1024 * 1024, 1);
+            var protectedSys = new ProcessInfo(502, "explorer", (100L + i * 50L) * 1024 * 1024, 1);
+            last = detector.Update(t0.AddSeconds(i * 30), [leaky, steady, protectedSys]);
+        }
+
+        var anomaly = Assert.Single(last);
+        Assert.Equal("LeakyApp", anomaly.Name);
+        Assert.True(anomaly.GrowthBytes >= 100L * 1024 * 1024);
+    }
+
+    [Fact]
+    public void SpikeAnalyzerIdentifiesPeaksAndCulprit()
+    {
+        var t0 = new DateTime(2026, 12, 6, 10, 0, 0);
+        var points = new List<HistoryPoint>
+        {
+            new(t0, 8, 40, [new ProcessInfo(1, "idleApp", 10, 2)]),
+            new(t0.AddSeconds(10), 10, 40, [new ProcessInfo(1, "idleApp", 10, 3)]),
+            new(t0.AddSeconds(20), 82, 55, [new ProcessInfo(2, "Compiler", 500, 68)]),
+            new(t0.AddSeconds(30), 65, 52, [new ProcessInfo(2, "Compiler", 500, 50)]),
+            new(t0.AddSeconds(40), 12, 41, [new ProcessInfo(1, "idleApp", 10, 4)]),
+        };
+
+        var spikes = PCOptimizer.Core.Intelligence.SpikeAnalyzer.FindSpikes(points);
+        var s = Assert.Single(spikes);
+        Assert.Equal(2, s.PointIndex);
+        Assert.Equal("Compiler", s.TopProcess);
+        Assert.Equal(82, s.PeakCpu);
+    }
+
+    [Fact]
+    public void SmartStorageAdvisorFindsStaleBuildFolderAndOldDownload()
+    {
+        string root = Directory.CreateTempSubdirectory("pcopt-adv-").FullName;
+        string dl = Directory.CreateTempSubdirectory("pcopt-dl-").FullName;
+        try
+        {
+            string oldProj = Directory.CreateDirectory(Path.Combine(root, "OldProject")).FullName;
+            string staleNm = Directory.CreateDirectory(Path.Combine(oldProj, "node_modules")).FullName;
+            string nmFile = Path.Combine(staleNm, "pkg.bin");
+            File.WriteAllBytes(nmFile, new byte[4096]);
+            var oldDate = DateTime.UtcNow.AddDays(-60);
+            Directory.SetLastWriteTimeUtc(staleNm, oldDate);
+            Directory.SetLastWriteTimeUtc(oldProj, oldDate);
+
+            string oldIso = Path.Combine(dl, "ubuntu-old.iso");
+            File.WriteAllBytes(oldIso, new byte[4096]);
+            File.SetLastWriteTimeUtc(oldIso, DateTime.UtcNow.AddDays(-30));
+
+            string freshZip = Path.Combine(dl, "fresh.zip");
+            File.WriteAllBytes(freshZip, new byte[4096]);
+
+            var recs = PCOptimizer.Core.Intelligence.SmartStorageAdvisor.Analyze(
+                root, dl, staleFolderDays: 30, minFolderBytes: 1024, staleDownloadDays: 14, minDownloadBytes: 1024);
+
+            Assert.Equal(2, recs.Count);
+            Assert.Contains(recs, r => r.Category == "Stale Dev Folder" && r.Path == staleNm);
+            Assert.Contains(recs, r => r.Category == "Old Download" && r.Path == oldIso);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+            Directory.Delete(dl, true);
+        }
+    }
+
+    [Fact]
+    public void SecretStoreEncryptsAndRoundTripsWithDpapi()
+    {
+        const string secret = "AIzaSy-test-key-123456";
+        string cipher = PCOptimizer.Core.Security.SecretStore.Protect(secret);
+        Assert.False(string.IsNullOrEmpty(cipher));
+        Assert.DoesNotContain(secret, cipher);
+        Assert.Equal(secret, PCOptimizer.Core.Security.SecretStore.Unprotect(cipher));
+    }
+
+    [Fact]
+    public void AiAssistantEnforcesLocalhostForOllamaAndParsesResponses()
+    {
+        Assert.True(PCOptimizer.Core.AI.AiAssistant.IsLocalOllamaUrl("http://localhost:11434", out _));
+        Assert.True(PCOptimizer.Core.AI.AiAssistant.IsLocalOllamaUrl("http://127.0.0.1:11434", out _));
+        Assert.False(PCOptimizer.Core.AI.AiAssistant.IsLocalOllamaUrl("https://evil.example.com", out _));
+        Assert.False(PCOptimizer.Core.AI.AiAssistant.IsConfigured(new PCOptimizer.Core.Settings.AppSettings()));
+
+        var ollama = PCOptimizer.Core.AI.AiAssistant.ParseOllama("{\"response\":\"Safe to disable.\"}");
+        Assert.Equal("Safe to disable.", ollama?.Response);
+
+        var gemini = PCOptimizer.Core.AI.AiAssistant.ParseGemini("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Looks normal.\"}]}}]}");
+        Assert.Equal("Looks normal.", gemini?.Candidates?[0].Content?.Parts?[0].Text);
+    }
+
+    [Fact]
+    public void AiAgentParsesFencedJsonAndNormalizesRisks()
+    {
+        const string wrapped = """
+            ```json
+            {
+              "thought": "Check system first",
+              "toolCalls": [{ "tool": "get_system_status" }],
+              "proposedActions": [
+                { "tool": "flush_dns", "title": "Flush DNS", "reason": "Refresh resolver" },
+                { "tool": "end_process", "arg": "1234", "arg2": "stuck", "title": "End stuck app" },
+                { "tool": "activate_profile", "arg": "game", "title": "Game mode" }
+              ],
+              "reply": "Ready to optimize."
+            }
+            ```
+            """;
+
+        var turn = PCOptimizer.Core.AI.AiAgent.ParseTurn(wrapped);
+        Assert.NotNull(turn);
+        Assert.Equal("Ready to optimize.", turn.Reply);
+        Assert.Single(turn.ToolCalls!);
+        Assert.Equal(3, turn.ProposedActions!.Count);
+
+        Assert.Equal("Admin (UAC)", PCOptimizer.Core.AI.AiAgent.NormalizeAction(turn.ProposedActions[0]).Risk);
+        Assert.Equal("Caution", PCOptimizer.Core.AI.AiAgent.NormalizeAction(turn.ProposedActions[1]).Risk);
+        Assert.Equal("Reversible", PCOptimizer.Core.AI.AiAgent.NormalizeAction(turn.ProposedActions[2]).Risk);
+
+        Assert.Contains("get_system_status", PCOptimizer.Core.AI.AiAgent.ReadOnlyTools);
+        Assert.DoesNotContain("run_powershell", PCOptimizer.Core.AI.AiAgent.ActionTools);
+    }
+
+    [Fact]
+    public void ProcessHistoryPersistsAndReloadsRecentPoints()
+    {
+        string dir = Directory.CreateTempSubdirectory("pcopt-hist-").FullName;
+        string file = Path.Combine(dir, "activity.json");
+        try
+        {
+            var h = new ProcessHistory(10);
+            var now = DateTime.Now;
+            h.Add(now.AddHours(-30), 99, 99, [new ProcessInfo(1, "expired", 10, 50)]);
+            h.Add(now.AddMinutes(-5), 42, 55, [new ProcessInfo(2, "recent", 1024, 30)]);
+            h.SaveTo(file);
+
+            var reloaded = new ProcessHistory(10);
+            reloaded.LoadFrom(file);
+            var snap = reloaded.Snapshot();
+            var pt = Assert.Single(snap);
+            Assert.Equal(42, pt.TotalCpu);
+            Assert.Equal("recent", pt.Top[0].Name);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void ParsesDefenderSignatureFileTimeAge()
+    {
+        var now = new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc);
+        byte[] bytes = BitConverter.GetBytes(now.AddDays(-3).ToFileTimeUtc());
+        Assert.Equal(3, PCOptimizer.Core.Health.HealthChecker.ParseFileTimeAgeDays(bytes, now));
+        Assert.Null(PCOptimizer.Core.Health.HealthChecker.ParseFileTimeAgeDays([1, 2, 3], now));
     }
 }

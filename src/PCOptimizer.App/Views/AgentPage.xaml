@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PCOptimizer.App.Views.AgentPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PCOptimizer.App.ViewModels">
+
+    <Grid RowSpacing="14" MaxWidth="1180">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="AI Agent" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Inspects your live PC with safe read-only tools and prepares one-click actions for your approval."
+                           Style="{StaticResource PageSubtitleStyle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Padding="10,5" CornerRadius="10" Click="OpenAiSettings_Click" ToolTipService.ToolTip="Configure AI provider in Settings">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE99A;" FontSize="12" Foreground="#A855F7" />
+                        <TextBlock Text="{x:Bind ViewModel.ProviderBadge, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+                <Button Content="Clear" Click="Clear_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Starter Mission Prompts (shown when conversation is empty) -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16,14"
+                Visibility="{x:Bind ViewModel.ShowStarterPrompts, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="QUICK MISSIONS" Style="{StaticResource SectionEyebrowStyle}" />
+                    <TextBlock Text="Pick a goal or type your own instruction below. Mutating actions always ask for your approval first."
+                               Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Grid ColumnSpacing="10" RowSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
+                            Tag="Inspect my CPU, RAM, processes, and health, then propose the best safe actions to make my PC faster." Click="Starter_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Diagnose slow PC &amp; optimize" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Checks live load, busy background apps, and health warnings" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
+                            Tag="Scan all safe temporary, shader, browser, and developer caches, then propose cleaning the biggest safe ones." Click="Starter_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Scan &amp; clean safe junk caches" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Measures reclaimable space before asking approval" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
+                            Tag="Prepare my PC for gaming right now: check heavy background apps to throttle and activate Game profile." Click="Starter_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Optimize for gaming right now" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Finds background CPU hogs and sets up Game profile" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
+                            Tag="Audit my startup items and propose disabling any unnecessary or unsigned apps slowing down boot." Click="Starter_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Audit startup items slowing boot" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="Reviews Run keys, tasks &amp; services with reversible toggles" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Conversation & Action Feed -->
+        <ScrollViewer Grid.Row="2" x:Name="ChatScroll" VerticalScrollBarVisibility="Auto">
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Messages}" Margin="0,0,14,8">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="12" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AgentEntryRow">
+                        <Grid>
+                            <!-- User Message Card -->
+                            <Border Style="{StaticResource SubtleCardStyle}" Padding="16,12" Visibility="{x:Bind IsUser}">
+                                <StackPanel Spacing="4">
+                                    <Grid>
+                                        <TextBlock Text="YOU" Style="{StaticResource SectionEyebrowStyle}" />
+                                        <TextBlock Text="{x:Bind Timestamp}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Assistant Message + Action Approval Card -->
+                            <Border Style="{StaticResource CardStyle}" Padding="0" Visibility="{x:Bind IsAssistant}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="#A855F7" CornerRadius="12,0,0,12" />
+                                    <StackPanel Grid.Column="1" Padding="16,14" Spacing="10">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xE99A;" FontSize="14" Foreground="#A855F7" />
+                                                <TextBlock Text="PC OPTIMIZER AI AGENT" Style="{StaticResource SectionEyebrowStyle}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Text="{x:Bind Timestamp}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
+                                        </Grid>
+
+                                        <Border Style="{StaticResource SubtleCardStyle}" Padding="10,6" Visibility="{x:Bind HasTools}">
+                                            <TextBlock Text="{x:Bind ToolsSummary}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextWrapping="Wrap" />
+                                        </Border>
+
+                                        <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+
+                                        <!-- Proposed Actions Approval Panel -->
+                                        <Border Style="{StaticResource SubtleCardStyle}" Padding="14,12" Visibility="{x:Bind HasActions}">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="PROPOSED ACTIONS (REVIEW &amp; APPROVE)" Style="{StaticResource SectionEyebrowStyle}" />
+                                                <ItemsControl ItemsSource="{x:Bind Actions}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:AgentActionRow">
+                                                            <Border Style="{StaticResource RowCardStyle}" Padding="12,10" Margin="0,3">
+                                                                <Grid ColumnSpacing="10">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Top" />
+                                                                    <StackPanel Grid.Column="1" Spacing="3">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                                                            <Border Style="{StaticResource PillBadgeStyle}">
+                                                                                <TextBlock Text="{x:Bind ToolLabel}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                            </Border>
+                                                                        </StackPanel>
+                                                                        <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                                                        <TextBlock Text="{x:Bind ResultText, Mode=OneWay}" Visibility="{x:Bind HasResult, Mode=OneWay}"
+                                                                                   Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold"
+                                                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextWrapping="Wrap" />
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="2" CornerRadius="10" Padding="8,2" VerticalAlignment="Top"
+                                                                            BorderBrush="{x:Bind RiskBrush}" BorderThickness="1">
+                                                                        <TextBlock Text="{x:Bind Risk}" FontSize="10" FontWeight="SemiBold" Foreground="{x:Bind RiskBrush}" />
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <Button Content="Approve &amp; run selected" Style="{StaticResource AccentButtonStyle}"
+                                                            IsEnabled="{x:Bind CanExecute, Mode=OneWay}" Tag="{x:Bind}" Click="ApproveActions_Click" />
+                                                    <ProgressRing IsActive="{x:Bind IsExecuting, Mode=OneWay}" Width="18" Height="18" />
+                                                    <TextBlock Text="{x:Bind ExecutionSummary, Mode=OneWay}" Visibility="{x:Bind HasExecutionSummary, Mode=OneWay}"
+                                                               VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
+                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <!-- Bottom Prompt Composer -->
+        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="12,10">
+            <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+                    <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="16" Height="16" />
+                    <TextBlock Text="{x:Bind ViewModel.BusyStatus, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="PromptBox"
+                             PlaceholderText="Tell the AI Agent what to inspect or optimize (e.g. 'Clean safe caches and flush DNS')…"
+                             Text="{x:Bind ViewModel.PromptText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             KeyDown="PromptBox_KeyDown" />
+                    <Button Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="Send_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE724;" FontSize="13" />
+                            <TextBlock Text="Run Agent" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Content="Stop" Click="Cancel_Click" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

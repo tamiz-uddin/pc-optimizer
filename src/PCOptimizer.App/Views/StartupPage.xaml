@@ -6,8 +6,9 @@
     xmlns:vm="using:PCOptimizer.App.ViewModels"
     xmlns:c="using:PCOptimizer.App.Controls">
 
-    <Grid RowSpacing="16" MaxWidth="1200">
+    <Grid RowSpacing="12" MaxWidth="1240">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,60 +16,125 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Startup" Style="{StaticResource TitleTextBlockStyle}" />
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Startup" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Manage apps, tasks, and third-party services that launch at sign-in. Changes are reversible from History."
+                           Style="{StaticResource PageSubtitleStyle}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
+                <Button Command="{x:Bind ViewModel.RefreshCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                        <TextBlock Text="Refresh" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
 
         <InfoBar Grid.Row="1" IsOpen="{x:Bind ViewModel.IsStatusOpen, Mode=TwoWay}"
                  Message="{x:Bind ViewModel.StatusText, Mode=OneWay}"
                  Severity="{x:Bind ViewModel.StatusSeverity, Mode=OneWay}" />
 
+        <!-- Boot Performance Hero Card -->
         <Border Grid.Row="2" Style="{StaticResource CardStyle}">
-            <Grid ColumnSpacing="20">
+            <Grid ColumnSpacing="18">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="320" />
+                    <ColumnDefinition Width="280" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Boot time" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <StackPanel Spacing="10" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Style="{StaticResource IconTileStyle}">
+                            <FontIcon Glyph="&#xE7E8;" FontSize="16" Foreground="#F59E0B" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="BOOT PERFORMANCE" Style="{StaticResource SectionEyebrowStyle}" />
+                            <TextBlock Text="Windows Diagnostics-Performance log" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        </StackPanel>
+                    </StackPanel>
                     <TextBlock Text="{x:Bind ViewModel.BootSummary, Mode=OneWay}" TextWrapping="Wrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <Button Content="Show boot impact" Command="{x:Bind ViewModel.LoadBootImpactCommand}"
+                    <Button Content="Load boot impact (Admin)" Style="{StaticResource AccentButtonStyle}"
+                            Command="{x:Bind ViewModel.LoadBootImpactCommand}"
                             ToolTipService.ToolTip="Reads Windows' boot performance log. Needs administrator permission." />
                 </StackPanel>
-                <c:Sparkline x:Name="BootChart" Grid.Column="1" Height="80" />
+                <Border Grid.Column="1" Style="{StaticResource SubtleCardStyle}" Padding="12,10">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="RECENT BOOT TIMES (SECONDS)" Style="{StaticResource SectionEyebrowStyle}" />
+                        <c:Sparkline x:Name="BootChart" Height="82" />
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="3" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="200" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ComboBox ItemsSource="{x:Bind ViewModel.Filters}" SelectedItem="{x:Bind ViewModel.Filter, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="Switching an item off keeps it installed. Windows Task Manager uses the same setting." />
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
-                <Button Content="Refresh" Command="{x:Bind ViewModel.RefreshCommand}" />
-            </StackPanel>
-        </Grid>
+        <!-- Filter Bar -->
+        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="14,10">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ComboBox ItemsSource="{x:Bind ViewModel.Filters}" SelectedItem="{x:Bind ViewModel.Filter, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="Disabling an item keeps it installed and stays synchronized with Windows Task Manager." />
+            </Grid>
+        </Border>
 
-        <ListView Grid.Row="4" ItemsSource="{x:Bind ViewModel.Items}" SelectionMode="None">
+        <!-- Inline AI Startup Insight Card -->
+        <Border Grid.Row="4" x:Name="AiPanel" Style="{StaticResource CardStyle}" Padding="16,12" Visibility="Collapsed">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#A855F7" CornerRadius="2" />
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE99A;" FontSize="14" Foreground="#A855F7" />
+                        <TextBlock x:Name="AiTitle" Text="AI Startup Insight" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <ProgressRing x:Name="AiBusy" Width="16" Height="16" IsActive="False" />
+                    </StackPanel>
+                    <TextBlock x:Name="AiResponseText" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Close" VerticalAlignment="Top" Click="CloseAi_Click" />
+            </Grid>
+        </Border>
+
+        <ListView Grid.Row="5" ItemsSource="{x:Bind ViewModel.Items}" SelectionMode="None"
+                  ItemContainerStyle="{StaticResource CardListViewItemStyle}">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="vm:StartupRow">
-                    <Border Style="{StaticResource CardStyle}" Padding="16,10" Margin="0,4">
-                        <Grid ColumnSpacing="16">
+                    <Border Style="{StaticResource RowCardStyle}">
+                        <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="180" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2">
+                            <StackPanel Spacing="4">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                                    <FontIcon Glyph="&#xEA18;" FontSize="14" Visibility="{x:Bind NeedsAdmin}" ToolTipService.ToolTip="Needs administrator permission" />
-                                    <TextBlock Text="{x:Bind SignedText}" Style="{StaticResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{x:Bind IsUnsigned}" />
+                                    <Border Style="{StaticResource PillBadgeStyle}" Visibility="{x:Bind NeedsAdmin}"
+                                            ToolTipService.ToolTip="Needs administrator permission to change">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon Glyph="&#xEA18;" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Text="Admin" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource WarningPillStyle}" Visibility="{x:Bind IsUnsigned}">
+                                        <TextBlock Text="Unsigned" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                    </Border>
                                 </StackPanel>
                                 <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                                     <Run Text="{x:Bind Publisher}" /> · <Run Text="{x:Bind Source}" />
@@ -76,11 +142,15 @@
                                 <TextBlock Text="{x:Bind Command}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}" ToolTipService.ToolTip="{x:Bind Command}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4" Visibility="{x:Bind HasImpact}">
-                                <TextBlock Text="{x:Bind ImpactText}" Style="{StaticResource CaptionTextBlockStyle}" />
-                                <ProgressBar Value="{x:Bind ImpactBar}" Maximum="100" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5" Visibility="{x:Bind HasImpact}">
+                                <TextBlock Text="{x:Bind ImpactText}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                <ProgressBar Value="{x:Bind ImpactBar}" Maximum="100" Height="6" CornerRadius="3" Foreground="#F59E0B" />
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind IsEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off" MinWidth="0" />
+                            <Button Grid.Column="2" Tag="{x:Bind}" Click="AskAi_Click" VerticalAlignment="Center"
+                                    ToolTipService.ToolTip="Ask AI what this startup item does and if it's safe to disable">
+                                <FontIcon Glyph="&#xE99A;" FontSize="13" Foreground="#A855F7" />
+                            </Button>
+                            <ToggleSwitch Grid.Column="3" IsOn="{x:Bind IsEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off" MinWidth="0" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                 </DataTemplate>

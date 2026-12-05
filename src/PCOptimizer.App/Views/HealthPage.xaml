@@ -5,42 +5,147 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:PCOptimizer.App.ViewModels">
 
-    <Grid RowSpacing="16" MaxWidth="1100">
+    <Grid RowSpacing="14" MaxWidth="1180">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TextBlock Text="Health" Style="{StaticResource TitleTextBlockStyle}" />
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-            <Button Content="Check again" Click="Basic_Click" />
-            <Button Content="Full check (disks, BitLocker, TPM, battery)" Click="Full_Click"
-                    ToolTipService.ToolTip="Reads drive health and security details. Needs administrator permission." />
-            <Button Content="Save report…" Click="Save_Click" />
-            <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
-            <TextBlock Text="{x:Bind ViewModel.Summary, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
-        </StackPanel>
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Health &amp; Security" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.Summary, Mode=OneWay}" Style="{StaticResource PageSubtitleStyle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
+                <Button Content="Quick check" Click="Basic_Click" />
+                <Button Content="Full check" Style="{StaticResource AccentButtonStyle}" Click="Full_Click"
+                        ToolTipService.ToolTip="Reads disk SMART health, battery wear, BitLocker, and TPM. Needs administrator permission." />
+                <Button Click="AiDoctor_Click" ToolTipService.ToolTip="Analyze all health findings and get a prioritized fix plan with AI">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE99A;" FontSize="13" Foreground="#A855F7" />
+                        <TextBlock Text="AI Doctor" />
+                    </StackPanel>
+                </Button>
+                <Button Click="Save_Click" ToolTipService.ToolTip="Export local report">
+                    <FontIcon Glyph="&#xE74E;" FontSize="13" />
+                </Button>
+            </StackPanel>
+        </Grid>
 
-        <ListView Grid.Row="2" ItemsSource="{x:Bind ViewModel.Findings}" SelectionMode="None">
+        <!-- Severity Summary Strip -->
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource CardStyle}" Padding="16,12">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border Width="4" CornerRadius="2" Background="#E84855" />
+                    <StackPanel>
+                        <TextBlock Text="CRITICAL" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.CriticalCount, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16,12">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border Width="4" CornerRadius="2" Background="#F59E0B" />
+                    <StackPanel>
+                        <TextBlock Text="WARNINGS" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.WarningCount, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16,12">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border Width="4" CornerRadius="2" Background="#3B82F6" />
+                    <StackPanel>
+                        <TextBlock Text="NOTES" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.InfoCount, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource CardStyle}" Padding="16,12">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border Width="4" CornerRadius="2" Background="#22C55E" />
+                    <StackPanel>
+                        <TextBlock Text="PASSED" Style="{StaticResource SectionEyebrowStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.GoodCount, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- AI Doctor Diagnosis Card -->
+        <Border Grid.Row="2" x:Name="AiDoctorPanel" Style="{StaticResource CardStyle}" Padding="16,12" Visibility="Collapsed">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#A855F7" CornerRadius="2" />
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE99A;" FontSize="14" Foreground="#A855F7" />
+                        <TextBlock Text="AI Health Doctor" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <ProgressRing x:Name="AiDoctorBusy" Width="16" Height="16" IsActive="False" />
+                    </StackPanel>
+                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="AiDoctorText" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Padding="0,0,12,0" />
+                    </ScrollViewer>
+                </StackPanel>
+                <Button Grid.Column="2" Content="Close" VerticalAlignment="Top" Click="CloseAiDoctor_Click" />
+            </Grid>
+        </Border>
+
+        <ListView Grid.Row="3" ItemsSource="{x:Bind ViewModel.Findings}" SelectionMode="None"
+                  ItemContainerStyle="{StaticResource CardListViewItemStyle}">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="vm:FindingRow">
-                    <Border Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,4">
-                        <Grid ColumnSpacing="16">
+                    <Border Style="{StaticResource RowCardStyle}" Padding="0">
+                        <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="4" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" VerticalAlignment="Top" Margin="0,2,0,0" />
-                            <StackPanel Grid.Column="1" Spacing="2">
-                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap">
-                                    <Run Text="{x:Bind Title}" />
-                                </TextBlock>
-                                <TextBlock Text="{x:Bind Area}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <TextBlock Text="{x:Bind Detail}" TextWrapping="Wrap" Visibility="{x:Bind HasDetail}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                            <Button Grid.Column="2" Content="{x:Bind ActionText}" Visibility="{x:Bind HasAction}" Tag="{x:Bind}" Click="Action_Click" VerticalAlignment="Center" />
+                            <Border Background="{x:Bind SeverityBrush}" CornerRadius="10,0,0,10" />
+                            <Grid Grid.Column="1" Padding="16,12" ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top">
+                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{x:Bind SeverityBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                        <Border Style="{StaticResource PillBadgeStyle}">
+                                            <TextBlock Text="{x:Bind Area}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{x:Bind Detail}" TextWrapping="Wrap" Visibility="{x:Bind HasDetail}"
+                                               Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="{x:Bind ActionText}" Visibility="{x:Bind HasAction}"
+                                        Tag="{x:Bind}" Click="Action_Click" VerticalAlignment="Center" />
+                            </Grid>
                         </Grid>
                     </Border>
                 </DataTemplate>

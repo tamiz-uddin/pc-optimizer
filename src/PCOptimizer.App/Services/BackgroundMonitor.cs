@@ -1,6 +1,7 @@
 using PCOptimizer.Core;
 using PCOptimizer.Core.Diagnostics;
 using PCOptimizer.Core.Health;
+using PCOptimizer.Core.Intelligence;
 using PCOptimizer.Core.Monitoring;
 using PCOptimizer.Core.Performance;
 using PCOptimizer.Core.Processes;
@@ -20,11 +21,13 @@ public sealed class BackgroundMonitor : IDisposable
     private readonly SystemMonitor _system = new();
     private readonly SustainedUsageDetector _runaway = new(50, TimeSpan.FromMinutes(2));
     private readonly SustainedUsageDetector _background = new(10, TimeSpan.FromSeconds(60));
+    private readonly MemoryLeakDetector _leaks = new();
     private readonly Dictionary<string, DateTime> _lastAlert = new();
     private readonly HashSet<int> _autoThrottled = new();
     private GpuSampler? _gpu;
     private Timer? _timer;
     private int _tick;
+    private int _hiddenSkip;
     private int _running;
     private int _highCommitCount;
 
@@ -33,6 +36,9 @@ public sealed class BackgroundMonitor : IDisposable
     /// <summary>Latest full process list (ordered by memory), with GPU % filled in.</summary>
     public IReadOnlyList<ProcessInfo> Latest { get; private set; } = [];
 
+    /// <summary>Processes currently exhibiting sustained memory-leak growth.</summary>
+    public IReadOnlyList<MemoryAnomaly> LatestAnomalies { get; private set; } = [];
+
     public SystemSnapshot? LatestSystem { get; private set; }
 
     /// <summary>Raised on a thread-pool thread after each sample.</summary>
@@ -40,6 +46,7 @@ public sealed class BackgroundMonitor : IDisposable
 
     public void Start()
     {
+        History.LoadFrom(AppPaths.ActivityHistory);
         _gpu ??= new GpuSampler();
         _timer ??= new Timer(_ => Tick(), null, TimeSpan.Zero, Interval);
     }
@@ -48,16 +55,20 @@ public sealed class BackgroundMonitor : IDisposable
     {
         _timer?.Dispose();
         _timer = null;
+        History.SaveTo(AppPaths.ActivityHistory);
     }
 
     private void Tick()
     {
+        // Slow down to every ~6 s when hidden in the tray to keep background CPU/RAM tiny.
+        if (!App.IsWindowVisible && (++_hiddenSkip % 2 != 0)) return;
         if (Interlocked.Exchange(ref _running, 1) == 1) return; // previous tick still running
         try
         {
             var now = DateTime.Now;
             var system = _system.Sample();
-            var gpu = _gpu?.Sample() ?? [];
+            // Skip PDH GPU counter queries while hidden in the tray to save CPU & allocations.
+            var gpu = App.IsWindowVisible ? (_gpu?.Sample() ?? []) : [];
             var processes = _sampler.Sample(top: 1000)
                 .Select(p => gpu.TryGetValue(p.Pid, out double g) ? p with { GpuPercent = g } : p)
                 .ToList();
@@ -69,6 +80,7 @@ public sealed class BackgroundMonitor : IDisposable
 
             var settings = AppServices.Settings;
             CheckRunaway(now, processes, settings.AlertRunawayProcess);
+            if (_tick % 3 == 0) CheckMemoryLeaks(now, processes, settings.AlertMemoryPressure);
             if (settings.AutoEfficiencyMode) AutoEfficiency(now, processes);
             if (settings.AutoSwitchProfiles && _tick % 2 == 0) AppServices.Profiles.AutoSwitch(processes);
             if (_tick % 20 == 0) CheckAlerts(now, settings);
@@ -89,6 +101,15 @@ public sealed class BackgroundMonitor : IDisposable
         foreach (var p in hot)
             Alert($"runaway:{p.Name}", now, $"{p.Name} is using a lot of CPU",
                 $"It has used over 50% of the CPU for more than 2 minutes. Open Processes to put it in efficiency mode or end it.");
+    }
+
+    private void CheckMemoryLeaks(DateTime now, List<ProcessInfo> processes, bool alertEnabled)
+    {
+        var leaks = _leaks.Update(now, processes);
+        LatestAnomalies = leaks;
+        if (!alertEnabled) return;
+        foreach (var a in leaks)
+            Alert($"leak:{a.Name}", now, $"Possible memory leak in {a.Name}", a.Summary);
     }
 
     private void AutoEfficiency(DateTime now, List<ProcessInfo> processes)

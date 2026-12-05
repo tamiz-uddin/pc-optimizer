@@ -51,6 +51,7 @@ public sealed partial class AppsViewModel : ObservableObject
 
     [ObservableProperty] public partial string UpdateStatus { get; set; }
     [ObservableProperty] public partial bool IsCheckingUpdates { get; set; }
+    [ObservableProperty] public partial bool IsUpgrading { get; set; }
     [ObservableProperty] public partial bool AgreementsAccepted { get; set; }
     [ObservableProperty] public partial string AppFilter { get; set; }
     [ObservableProperty] public partial string AppStatus { get; set; }
@@ -60,6 +61,7 @@ public sealed partial class AppsViewModel : ObservableObject
 
     public async Task CheckUpdatesAsync()
     {
+        if (IsCheckingUpdates || IsUpgrading) return;
         IsCheckingUpdates = true;
         UpdateStatus = "Asking winget for updates…";
         try
@@ -75,18 +77,46 @@ public sealed partial class AppsViewModel : ObservableObject
 
     public async Task UpgradeAsync(UpdateRow row)
     {
+        if (row.IsWorking || IsUpgrading) return;
         if (!AgreementsAccepted) { row.Status = "Tick the agreement box first."; return; }
-        row.IsWorking = true;
-        row.Status = "Updating…";
-        var r = await Task.Run(() => Winget.Upgrade(row.Id));
-        row.IsWorking = false;
-        row.Status = r.Ok ? "Updated" : r.TimedOut ? "Timed out" : $"Failed ({r.ExitCode})";
-        if (r.Ok) AppServices.UserJournal.Add($"Updated {row.Name} to {row.Update.Available}", Core.Journal.UndoKind.None, null, false);
+        IsUpgrading = true;
+        try
+        {
+            await RunSingleUpgradeAsync(row);
+        }
+        finally { IsUpgrading = false; }
     }
 
     public async Task UpgradeAllAsync()
     {
-        foreach (var row in Updates.Where(u => u.Status != "Updated").ToList()) await UpgradeAsync(row);
+        if (IsUpgrading || IsCheckingUpdates) return;
+        if (!AgreementsAccepted) { UpdateStatus = "Tick the agreement box first."; return; }
+        IsUpgrading = true;
+        try
+        {
+            var pending = Updates.Where(u => u.Status != "Updated").ToList();
+            int done = 0;
+            foreach (var row in pending)
+            {
+                UpdateStatus = $"Updating {row.Name} ({++done} of {pending.Count})…";
+                await RunSingleUpgradeAsync(row);
+            }
+            UpdateStatus = pending.Count == 0 ? "Nothing left to update." : $"Finished processing {pending.Count} update(s).";
+        }
+        finally { IsUpgrading = false; }
+    }
+
+    private static async Task RunSingleUpgradeAsync(UpdateRow row)
+    {
+        row.IsWorking = true;
+        row.Status = "Updating…";
+        try
+        {
+            var r = await Task.Run(() => Winget.Upgrade(row.Id));
+            row.Status = r.Ok ? "Updated" : r.TimedOut ? "Timed out" : $"Failed ({r.ExitCode})";
+            if (r.Ok) AppServices.UserJournal.Add($"Updated {row.Name} to {row.Update.Available}", Core.Journal.UndoKind.None, null, false);
+        }
+        finally { row.IsWorking = false; }
     }
 
     public async Task LoadAppsAsync()

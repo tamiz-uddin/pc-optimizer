@@ -137,26 +137,51 @@ public static unsafe class FolderCleaner
     {
         size = 0;
         uint flags = FILE_FLAG_OPEN_REPARSE_POINT | (isDir ? FILE_FLAG_BACKUP_SEMANTICS : 0);
-        using var handle = CreateFile(LongPath(path), DELETE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+        string longPath = LongPath(path);
+        var handle = CreateFile(longPath, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES | SYNCHRONIZE,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, flags, 0);
-        if (handle.IsInvalid) return false;
+        if (handle.IsInvalid)
+        {
+            handle.Dispose();
+            handle = CreateFile(longPath, DELETE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, flags, 0);
+            if (handle.IsInvalid) { handle.Dispose(); return false; }
+        }
 
-        FILE_STANDARD_INFO info;
-        if (GetFileInformationByHandleEx(handle, FileStandardInfo, &info, (uint)sizeof(FILE_STANDARD_INFO)))
-            size = info.EndOfFile;
+        using (handle)
+        {
+            FILE_STANDARD_INFO info;
+            if (GetFileInformationByHandleEx(handle, FileStandardInfo, &info, (uint)sizeof(FILE_STANDARD_INFO)))
+                size = info.EndOfFile;
 
-        return MarkForDeletion(handle);
+            return MarkForDeletion(handle);
+        }
     }
 
     private static bool MarkForDeletion(SafeFileHandle handle)
     {
         uint ex = FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE;
         if (SetFileInformationByHandle(handle, FileDispositionInfoEx, &ex, sizeof(uint))) return true;
-        if (Marshal.GetLastPInvokeError() != ERROR_INVALID_PARAMETER) return false;
 
-        // File systems without FileDispositionInfoEx (e.g. FAT32): classic delete-on-close.
+        // If FileDispositionInfoEx failed (e.g. FAT32, filter drivers, or read-only attribute),
+        // clear FILE_ATTRIBUTE_READONLY directly on the open handle (still TOCTOU-safe) and retry.
+        ClearReadOnly(handle);
+        if (SetFileInformationByHandle(handle, FileDispositionInfoEx, &ex, sizeof(uint))) return true;
+
+        // Fallback for file systems without FileDispositionInfoEx: classic delete-on-close.
         byte deleteFile = 1;
         return SetFileInformationByHandle(handle, FileDispositionInfo, &deleteFile, 1);
+    }
+
+    private static void ClearReadOnly(SafeFileHandle handle)
+    {
+        FILE_BASIC_INFO basic;
+        if (!GetFileInformationByHandleEx(handle, FileBasicInfo, &basic, (uint)sizeof(FILE_BASIC_INFO))) return;
+        if ((basic.FileAttributes & FILE_ATTRIBUTE_READONLY) == 0) return;
+
+        uint cleared = basic.FileAttributes & ~FILE_ATTRIBUTE_READONLY;
+        var update = new FILE_BASIC_INFO { FileAttributes = cleared == 0 ? FILE_ATTRIBUTE_NORMAL : cleared };
+        SetFileInformationByHandle(handle, FileBasicInfo, &update, (uint)sizeof(FILE_BASIC_INFO));
     }
 
     private readonly record struct DirEntry(string Name, uint Attributes, long Size);

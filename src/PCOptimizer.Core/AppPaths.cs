@@ -13,6 +13,7 @@ public static class AppPaths
 
     public static string SettingsFile => Path.Combine(UserData, "settings.json");
     public static string UserJournal => Path.Combine(UserData, "journal.json");
+    public static string ActivityHistory => Path.Combine(UserData, "activity.json");
     public static string UserLogs => Path.Combine(UserData, "logs");
     public static string Backups => Path.Combine(UserData, "backups");
     public static string MachineJournal => Path.Combine(MachineData, "journal.json");

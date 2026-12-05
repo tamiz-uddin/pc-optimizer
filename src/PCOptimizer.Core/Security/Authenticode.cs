@@ -48,7 +48,16 @@ public static unsafe class Authenticode
 
     public static bool IsUnderWindows(string path)
     {
-        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\') + "\\";
-        return path.StartsWith(windows, StringComparison.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        string windows = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).TrimEnd('\\') + "\\";
+        try
+        {
+            string full = Path.GetFullPath(path);
+            return full.StartsWith(windows, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
     }
 }

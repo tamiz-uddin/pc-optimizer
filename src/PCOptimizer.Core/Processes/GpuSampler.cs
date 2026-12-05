@@ -13,6 +13,7 @@ public sealed unsafe class GpuSampler : IDisposable
     private nint _query;
     private nint _counter;
     private bool _primed;
+    private byte[] _buffer = [];
 
     public GpuSampler()
     {
@@ -32,8 +33,8 @@ public sealed unsafe class GpuSampler : IDisposable
         uint size = 0;
         uint rc = PdhGetFormattedCounterArray(_counter, PDH_FMT_DOUBLE, ref size, out uint count, null);
         if (rc != PDH_MORE_DATA || size == 0) return result;
-        var buffer = new byte[size];
-        fixed (byte* b = buffer)
+        if (_buffer.Length < size) _buffer = new byte[size];
+        fixed (byte* b = _buffer)
         {
             if (PdhGetFormattedCounterArray(_counter, PDH_FMT_DOUBLE, ref size, out count, b) != 0) return result;
             var perEngine = new Dictionary<(int Pid, string Engine), double>();

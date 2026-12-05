@@ -19,6 +19,7 @@ public sealed partial class ProcessRow : ObservableObject
         CpuText = "";
         GpuText = "";
         EcoText = "";
+        TypeText = "Background";
     }
 
     public int Pid { get; }
@@ -27,6 +28,8 @@ public sealed partial class ProcessRow : ObservableObject
     [ObservableProperty] public partial string CpuText { get; set; }
     [ObservableProperty] public partial string GpuText { get; set; }
     [ObservableProperty] public partial string EcoText { get; set; }
+    [ObservableProperty] public partial bool IsEco { get; set; }
+    [ObservableProperty] public partial string TypeText { get; set; }
     public bool HasWindow { get; set; }
 }
 
@@ -39,7 +42,9 @@ public sealed partial class ProcessesViewModel : ObservableObject
     {
         Filter = "";
         Summary = "";
+        SystemLoadText = "";
         Suggestion = "";
+        AnomalyMessage = "";
         SortBy = "Memory";
     }
 
@@ -47,9 +52,12 @@ public sealed partial class ProcessesViewModel : ObservableObject
 
     [ObservableProperty] public partial string Filter { get; set; }
     [ObservableProperty] public partial string Summary { get; set; }
+    [ObservableProperty] public partial string SystemLoadText { get; set; }
     [ObservableProperty] public partial string SortBy { get; set; }
     [ObservableProperty] public partial string Suggestion { get; set; }
     [ObservableProperty] public partial bool HasSuggestion { get; set; }
+    [ObservableProperty] public partial string AnomalyMessage { get; set; }
+    [ObservableProperty] public partial bool HasAnomaly { get; set; }
     public ProcessInfo? SuggestedProcess { get; private set; }
 
     public string[] SortOptions { get; } = ["Memory", "CPU", "GPU", "Name"];
@@ -84,7 +92,13 @@ public sealed partial class ProcessesViewModel : ObservableObject
             _ => q.OrderByDescending(p => p.WorkingSetBytes),
         };
         Sync(q.Take(150).ToList());
-        Summary = $"{all.Count} processes";
+        int apps = all.Count(p => p.HasWindow);
+        Summary = $"{all.Count} processes · {apps} foreground apps";
+        if (AppServices.Monitor.LatestSystem is { } sys)
+            SystemLoadText = $"CPU {sys.CpuPercent:0}%  ·  RAM {sys.Memory.UsedPercent:0}%";
+        var leak = AppServices.Monitor.LatestAnomalies.FirstOrDefault();
+        HasAnomaly = leak is not null;
+        AnomalyMessage = leak?.Summary ?? "";
         UpdateSuggestion(all);
     }
 
@@ -119,11 +133,14 @@ public sealed partial class ProcessesViewModel : ObservableObject
                 row = Processes[index];
                 if (index != i) Processes.Move(index, i);
             }
+            bool eco = EfficiencyState.IsOn(info.Pid);
             row.MemoryText = ByteSize.Format(info.WorkingSetBytes);
             row.CpuText = $"{info.CpuPercent:0.0}%";
-            row.GpuText = info.GpuPercent > 0 ? $"{info.GpuPercent:0.0}%" : "";
-            row.EcoText = EfficiencyState.IsOn(info.Pid) ? "On" : "";
+            row.GpuText = info.GpuPercent > 0 ? $"{info.GpuPercent:0.0}%" : "—";
+            row.EcoText = eco ? "Eco" : "";
+            row.IsEco = eco;
             row.HasWindow = info.HasWindow;
+            row.TypeText = info.HasWindow ? "App" : "Background";
         }
     }
 

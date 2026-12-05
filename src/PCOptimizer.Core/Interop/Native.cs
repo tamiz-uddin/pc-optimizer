@@ -9,18 +9,22 @@ internal static unsafe partial class Native
     // Access rights and flags for CreateFileW.
     public const uint FILE_LIST_DIRECTORY = 0x0001;
     public const uint FILE_READ_ATTRIBUTES = 0x0080;
+    public const uint FILE_WRITE_ATTRIBUTES = 0x0100;
     public const uint DELETE = 0x00010000;
     public const uint SYNCHRONIZE = 0x00100000;
     public const uint FILE_SHARE_READ = 1, FILE_SHARE_WRITE = 2, FILE_SHARE_DELETE = 4;
     public const uint OPEN_EXISTING = 3;
     public const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
     public const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
+    public const uint FILE_ATTRIBUTE_READONLY = 0x1;
+    public const uint FILE_ATTRIBUTE_NORMAL = 0x80;
 
     public const int ERROR_NO_MORE_FILES = 18;
     public const int ERROR_INVALID_PARAMETER = 87;
     public const int ERROR_NO_MORE_ITEMS = 259;
 
     // FILE_INFO_BY_HANDLE_CLASS values used here.
+    public const int FileBasicInfo = 0;
     public const int FileStandardInfo = 1;
     public const int FileDispositionInfo = 4;
     public const int FileAttributeTagInfo = 9;
@@ -31,6 +35,16 @@ internal static unsafe partial class Native
     public const uint FILE_DISPOSITION_FLAG_DELETE = 0x1;
     public const uint FILE_DISPOSITION_FLAG_POSIX_SEMANTICS = 0x2;
     public const uint FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE = 0x10;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FILE_BASIC_INFO
+    {
+        public long CreationTime;
+        public long LastAccessTime;
+        public long LastWriteTime;
+        public long ChangeTime;
+        public uint FileAttributes;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct FILE_ATTRIBUTE_TAG_INFO { public uint FileAttributes; public uint ReparseTag; }
@@ -103,6 +117,10 @@ internal static unsafe partial class Native
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     public static partial SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint pid);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, char* exeName, ref uint size);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

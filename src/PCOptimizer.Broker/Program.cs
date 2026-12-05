@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using PCOptimizer.Core;
@@ -97,16 +96,9 @@ internal static class Program
     {
         int? pid = PipeClientInfo.GetClientProcessId(pipe.SafePipeHandle);
         if (pid is null) return false;
-        try
-        {
-            using var process = Process.GetProcessById(pid.Value);
-            string? path = process.MainModule?.FileName;
-            return path is not null && string.Equals(Path.GetFullPath(path), expectedClient, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            return false;
-        }
+        // Read kernel-verified image path (QueryFullProcessImageNameW) rather than user-mode PEB.
+        string? path = PipeClientInfo.GetProcessImagePath(pid.Value);
+        return path is not null && string.Equals(Path.GetFullPath(path), expectedClient, StringComparison.OrdinalIgnoreCase);
     }
 
     private static BrokerResponse Handle(BrokerRequest r) => r.Operation switch
