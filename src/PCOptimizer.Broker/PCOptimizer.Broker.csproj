@@ -13,7 +13,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Keep in step with PCOptimizer.App and installer\Package.wxs. -->
-    <Version>4.0.1</Version>
+    <Version>4.1.0</Version>
   </PropertyGroup>
 
   <!-- Release: Native AOT with -p:NativeAot=true (needs the C++ linker), otherwise one trimmed self-contained file. -->

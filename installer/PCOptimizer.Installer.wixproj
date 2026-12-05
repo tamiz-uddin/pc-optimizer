@@ -1,10 +1,10 @@
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <!--
-    Builds PCOptimizer-4.0.1-x64.msi from artifacts\publish (run build-installer.ps1, which publishes first).
+    Builds PCOptimizer-4.1.0-x64.msi from artifacts\publish (run build-installer.ps1, which publishes first).
     WiX v5 is used deliberately: it is MS-RL licensed with no extra EULA to accept at build time.
   -->
   <PropertyGroup>
-    <OutputName>PCOptimizer-4.0.1-x64</OutputName>
+    <OutputName>PCOptimizer-4.1.0-x64</OutputName>
     <Platform>x64</Platform>
     <InstallerPlatform>x64</InstallerPlatform>
     <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\</PublishDir>

@@ -5,6 +5,9 @@
 <p><strong>A modern, privacy-first Windows 10 &amp; 11 system monitor, cleaner, tuner, and autonomous AI agent — built natively with WinUI 3 &amp; .NET 10.</strong></p>
 
 <p>
+  <a href="https://github.com/tamiz-uddin/pc-optimizer/releases/latest">
+    <img alt="Download MSI" src="https://img.shields.io/badge/Download-v4.1.0_MSI_Installer-2563EB?style=for-the-badge&logo=windows11&logoColor=white" />
+  </a>
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" />
   <img alt="WinUI 3" src="https://img.shields.io/badge/WinUI_3-Fluent_Design-0078D4?style=for-the-badge&logo=windows11&logoColor=white" />
   <img alt="Platform" src="https://img.shields.io/badge/Windows-10_%2F_11_x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" />
@@ -134,11 +137,15 @@ flowchart LR
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### Option 1: Install via MSI (Recommended — No .NET Runtime Required)
+Download the latest self-contained Windows x64 installer from [**GitHub Releases**](https://github.com/tamiz-uddin/pc-optimizer/releases/latest) (`PCOptimizer-4.1.0-x64.msi`) and run it. It installs into `Program Files\PC Optimizer` with an admin-only ACL on `%ProgramData%\PCOptimizer` and seamlessly upgrades previous versions.
+
+### Option 2: Build from Source
+#### Prerequisites
 - Windows 10 (1809+) or Windows 11 (x64)
 - [.NET 10 SDK](https://dotnet.microsoft.com/)
 
-### Build & Run
+#### Build & Run
 ```powershell
 # Build Release (ReadyToRun) — also generates root PCOptimizer.exe launcher
 dotnet build src\PCOptimizer.App\PCOptimizer.App.csproj -c Release
@@ -154,7 +161,7 @@ dotnet test tests\PCOptimizer.Tests\PCOptimizer.Tests.csproj
 ```powershell
 .\build-installer.ps1
 ```
-Publishes a self-contained Release build to `artifacts\publish` and builds `artifacts\installer\PCOptimizer-4.0.1-x64.msi`, installing per-machine into `Program Files\PC Optimizer` with an admin-only ACL on `%ProgramData%\PCOptimizer`. Pass `-NativeAot` once the Visual Studio C++ workload is installed.
+Publishes a self-contained Release build to `artifacts\publish` and builds `artifacts\installer\PCOptimizer-4.1.0-x64.msi`, installing per-machine into `Program Files\PC Optimizer` with an admin-only ACL on `%ProgramData%\PCOptimizer`. Pass `-NativeAot` once the Visual Studio C++ workload is installed.
 
 ---
 

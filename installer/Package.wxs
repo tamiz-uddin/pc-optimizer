@@ -6,7 +6,7 @@
   -->
   <Package Name="PC Optimizer"
            Manufacturer="PC Optimizer"
-           Version="4.0.1"
+           Version="4.1.0"
            UpgradeCode="6F2C1A0E-6E0B-4F0A-9A51-3C6B3B2C9D41"
            Scope="perMachine"
            Compressed="yes">

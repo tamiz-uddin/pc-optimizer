@@ -139,7 +139,7 @@
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="ABOUT &amp; PRIVACY" Style="{StaticResource SectionEyebrowStyle}" />
-                            <TextBlock Text="PC Optimizer 4.0.1" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="PC Optimizer 4.1.0" Style="{StaticResource BodyStrongTextBlockStyle}" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"

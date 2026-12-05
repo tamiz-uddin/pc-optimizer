@@ -1,5 +1,5 @@
 # Publishes PC Optimizer (Release, self-contained) and builds the MSI.
-# Output: artifacts\installer\PCOptimizer-4.0.1-x64.msi
+# Output: artifacts\installer\PCOptimizer-4.1.0-x64.msi
 # Add -NativeAot to build with Native AOT (needs Visual Studio's "Desktop development with C++" workload).
 param([switch]$NativeAot)
 
