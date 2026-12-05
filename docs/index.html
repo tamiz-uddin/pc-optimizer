@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PC Optimizer 4 — Native WinUI 3 System Monitor, Cleaner &amp; AI Agent</title>
+  <meta name="description" content="A modern, privacy-first Windows 10 &amp; 11 system monitor, link-safe cleaner, tuner, and autonomous AI agent built natively with WinUI 3 &amp; .NET 10. Zero telemetry, least-privilege architecture." />
+  <meta property="og:title" content="PC Optimizer 4 — Windows Optimization Without the Snake Oil" />
+  <meta property="og:description" content="Native WinUI 3 + .NET 10 system monitor, link-safe cleaner, offline smart intelligence, and Ctrl+K Autonomous AI Agent. Zero telemetry." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tamiz-uddin.github.io/pc-optimizer/" />
+  <meta property="og:image" content="https://tamiz-uddin.github.io/pc-optimizer/screenshots/dashboard.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="favicon.svg" alt="" class="brand-icon" />
+        <span>PC Optimizer</span>
+        <span class="version-pill">v4.1.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#pillars">Architecture</a>
+        <a href="#ai-agent">AI Agent</a>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#install">Install</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle color theme"></button>
+        <a class="icon-btn" href="https://github.com/tamiz-uddin/pc-optimizer" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        </a>
+        <a class="btn btn-primary btn-sm nav-download-btn" href="https://github.com/tamiz-uddin/pc-optimizer/releases/download/v4.1.0/PCOptimizer-4.1.0-x64.msi">
+          Download MSI
+        </a>
+        <button id="mobileMenuBtn" class="icon-btn mobile-menu-btn" type="button" aria-label="Open menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileDrawer" class="mobile-drawer">
+      <a href="#pillars">Architecture</a>
+      <a href="#ai-agent">AI Agent</a>
+      <a href="#features">Features</a>
+      <a href="#security">Security</a>
+      <a href="#install">Install</a>
+      <a class="btn btn-primary" href="https://github.com/tamiz-uddin/pc-optimizer/releases/download/v4.1.0/PCOptimizer-4.1.0-x64.msi">Download v4.1.0 MSI</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <a class="hero-badge" href="https://github.com/tamiz-uddin/pc-optimizer/releases/tag/v4.1.0" target="_blank" rel="noopener noreferrer">
+          <span class="live-dot"></span>
+          <span>v4.1.0 Released · Free &amp; Open Source · Zero Telemetry</span>
+        </a>
+
+        <h1>
+          Windows optimization,<br />
+          <span class="gradient-text">without the snake oil.</span>
+        </h1>
+
+        <p class="hero-sub">
+          A native <strong>WinUI 3 &amp; .NET 10</strong> system monitor, link-safe cleaner, performance tuner, and
+          <code>Ctrl+K</code> autonomous AI agent — engineered with strict least-privilege security and 100% local privacy.
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="https://github.com/tamiz-uddin/pc-optimizer/releases/download/v4.1.0/PCOptimizer-4.1.0-x64.msi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download v4.1.0 MSI (x64 · 88.8 MB)
+          </a>
+          <a class="btn btn-secondary btn-lg" href="https://github.com/tamiz-uddin/pc-optimizer" target="_blank" rel="noopener noreferrer">
+            View Source on GitHub
+          </a>
+        </div>
+
+        <div class="hero-meta">
+          <span>Windows 10 (1809+) &amp; Windows 11 x64</span>
+          <span>·</span>
+          <span>Self-contained (no .NET runtime needed)</span>
+          <span>·</span>
+          <button class="sha-chip" type="button" data-copy="8F7A1AA131504E852C3CE60F5489C9E312AB523EEAACA90A9887D5318D7A9553" title="Copy SHA-256 checksum">
+            SHA-256: 8F7A1AA1…8D7A9553 (Copy)
+          </button>
+        </div>
+
+        <!-- Interactive App Showcase -->
+        <div class="showcase-wrap">
+          <div class="showcase-tabs" role="tablist" aria-label="App screenshots">
+            <button class="showcase-tab active" type="button" data-screen="dashboard">Dashboard</button>
+            <button class="showcase-tab" type="button" data-screen="agent">AI Agent</button>
+            <button class="showcase-tab" type="button" data-screen="health">Health &amp; Security</button>
+            <button class="showcase-tab" type="button" data-screen="processes">Processes</button>
+            <button class="showcase-tab" type="button" data-screen="cleaner">Cleaner</button>
+            <button class="showcase-tab" type="button" data-screen="performance">Power &amp; Profiles</button>
+          </div>
+
+          <div class="window-frame">
+            <div id="heroWindowTrigger" class="window-img-wrap" title="Click to enlarge">
+              <img id="heroScreenImg" src="screenshots/dashboard.png" alt="PC Optimizer 4 — Real-Time Dashboard" width="1280" height="800" />
+            </div>
+            <div class="window-caption">
+              <div>
+                <strong id="heroScreenTitle">Real-Time Dashboard</strong> —
+                <span id="heroScreenDesc">270° radial gauges, gradient sparklines, live titlebar CPU/RAM telemetry, and drive capacity bars.</span>
+              </div>
+              <span class="zoom-hint">Click image to zoom</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust Metrics -->
+    <section class="metrics">
+      <div class="container">
+        <div class="metrics-grid reveal">
+          <div class="metric-card">
+            <div class="metric-value">asInvoker</div>
+            <div class="metric-label">Unprivileged WinUI 3 App</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">0 Bytes</div>
+            <div class="metric-label">Telemetry or Tracking</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">10 + 14</div>
+            <div class="metric-label">AI Read &amp; Action Tools</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">85 / 85</div>
+            <div class="metric-label">Passing xUnit Core Tests</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">1-Click</div>
+            <div class="metric-label">Undo &amp; Change Journal</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Pillars -->
+    <section id="pillars" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Built Different</span>
+          <h2>Engineered for trust, speed, and reversibility</h2>
+          <p>Most system utilities run permanently as Administrator, phone home, or break Windows. PC Optimizer 4 takes the exact opposite approach.</p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="card reveal">
+            <div class="card-icon blue">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Least-Privilege by Design</h3>
+            <p>The WinUI 3 interface runs strictly as your standard user (<code>asInvoker</code>). Elevated tasks run through a tiny isolated <code>PCOptimizer.Broker</code> over a per-SID named pipe with <strong>no free-form paths or shell arguments</strong>.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon emerald">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>100% Local &amp; Privacy-First</h3>
+            <p>Zero telemetry, zero accounts, zero analytics. Diagnostic logs automatically redact <code>%USERPROFILE%</code>, and optional BYOK API keys are encrypted at rest with Windows <strong>DPAPI</strong> (<code>CryptProtectData</code>).</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon violet">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+            </div>
+            <h3>Autonomous AI Agent (<code>Ctrl+K</code>)</h3>
+            <p>Inspects live telemetry across 10 read-only tools and executes 14 verified, reversible actions — powered by a built-in <strong>Offline Smart Agent</strong>, <strong>Local Ollama</strong>, <strong>Gemini</strong>, or any <strong>OpenAI-compatible</strong> server.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon amber">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </div>
+            <h3>Reversible &amp; Transparent</h3>
+            <p>Every tweak writes to a dual User / Admin <strong>Change Journal</strong> with one-click <strong>Undo</strong>, automatic System Restore points before admin changes, and Recycle Bin safety for user cleanup.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Agent Spotlight -->
+    <section id="ai-agent" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow violet">Press Ctrl+K Anywhere</span>
+          <h2>Autonomous AI Agent v2 — Offline or BYOK</h2>
+          <p>Ask why your PC feels slow, diagnose health warnings, clean stale developer caches, or throttle noisy apps — with full execution transparency and inline Undo.</p>
+        </div>
+
+        <div class="ai-grid reveal">
+          <div>
+            <div class="provider-pills" role="tablist" aria-label="AI Provider Modes">
+              <button class="provider-btn active" type="button" data-provider="offline">
+                <span class="p-title">Offline Smart Agent</span>
+                <span class="p-sub">Built-in · 0 internet</span>
+              </button>
+              <button class="provider-btn" type="button" data-provider="ollama">
+                <span class="p-title">Local Ollama</span>
+                <span class="p-sub">localhost / 127.0.0.1</span>
+              </button>
+              <button class="provider-btn" type="button" data-provider="gemini">
+                <span class="p-title">Google Gemini</span>
+                <span class="p-sub">BYOK · DPAPI encrypted</span>
+              </button>
+              <button class="provider-btn" type="button" data-provider="openai">
+                <span class="p-title">OpenAI-Compatible</span>
+                <span class="p-sub">LM Studio · OpenRouter · Groq</span>
+              </button>
+            </div>
+
+            <div class="provider-detail">
+              <h4 id="providerTitle">Built-in Offline Smart Agent — Zero Setup, Zero Internet</h4>
+              <p id="providerText">Works immediately out of the box with zero API keys and zero network traffic. Inspects live telemetry, CPU spikes, memory leaks, startup apps, and cleanup targets locally.</p>
+            </div>
+
+            <ul class="agent-bullets">
+              <li><span class="check-badge">✓</span><span><strong>Autonomy Modes:</strong> Choose <em>Ask before every action</em> or <em>Auto-run Safe &amp; Reversible</em> (Caution &amp; Admin UAC always require confirmation).</span></li>
+              <li><span class="check-badge">✓</span><span><strong>Before → After Verification:</strong> Measures real telemetry delta after every action with collapsible tool traces and inline Undo.</span></li>
+              <li><span class="check-badge">✓</span><span><strong>6 One-Click Playbooks &amp; Native Markdown:</strong> Rich AST Markdown rendering with English and Bangla/Banglish language support.</span></li>
+            </ul>
+          </div>
+
+          <div class="ai-shot" data-lightbox="Autonomous AI Agent (Ctrl+K) — Multi-step tool inspection, autonomy controls, and verified actions">
+            <img src="screenshots/ai-agent.png" alt="PC Optimizer Autonomous AI Agent interface" loading="lazy" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- All Features & Screenshots -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">11 Native Modules</span>
+          <h2>Everything your Windows PC actually needs</h2>
+          <p>Built cleanly on native Windows APIs — no Electron bloat, no background PowerShell loops, no fake "health scores".</p>
+        </div>
+
+        <div class="modules-grid reveal">
+          <div class="module-card">
+            <h3>🩺 Health &amp; Security</h3>
+            <p>Plain-English checks for SMART disk wear, battery health, pending restarts, 7-day crashes, Defender, Firewall, BitLocker, TPM, Secure Boot, SMBv1, and UAC. Exports styled HTML reports.</p>
+          </div>
+          <div class="module-card">
+            <h3>📊 Processes &amp; Leak Detector</h3>
+            <p>Live CPU, RAM, and PDH GPU % per app, Windows 11 Efficiency Mode (EcoQoS + idle priority), proactive throttling suggestions, and an offline Memory Leak Detector.</p>
+          </div>
+          <div class="module-card">
+            <h3>📈 24-Hour Activity Timeline</h3>
+            <p>Persistent local ring buffer with clickable Auto-Detected CPU Spikes to jump straight to the exact minute and culprit process.</p>
+          </div>
+          <div class="module-card">
+            <h3>🚀 Parallel Startup Manager</h3>
+            <p>Scans Run keys, Startup folders, Scheduled Tasks, and non-Windows Services with Authenticode verification, Event 100/101 boot history, and critical-service protection.</p>
+          </div>
+          <div class="module-card">
+            <h3>🧹 Link-Safe Cleaner</h3>
+            <p>Preview-before-delete for Temp, GPU shaders, Chrome/Edge/Brave, 9 developer caches (npm, pnpm, NuGet, pip, Cargo, Gradle…), Windows Update, DISM &amp; DNS flush.</p>
+          </div>
+          <div class="module-card">
+            <h3>💾 Storage, Treemap &amp; Smart Advisor</h3>
+            <p>Interactive multi-hue Squarified Treemap, XxHash128 duplicate finder, and Smart Advisor flagging stale <code>node_modules</code>, <code>.venv</code>, <code>target</code>, and old large Downloads.</p>
+          </div>
+        </div>
+
+        <div class="gallery-grid reveal">
+          <figure class="gallery-card" data-lightbox="Health &amp; Security — Plain-English security checks, SMART diagnostics, and AI Health Doctor">
+            <img src="screenshots/health.png" alt="Health and Security screen" loading="lazy" />
+            <figcaption class="gallery-meta">
+              <h4>Health &amp; Security + AI Doctor</h4>
+              <p>Zero-PowerShell native Defender &amp; Firewall checks, crash diagnostics, and local HTML export.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox="Processes &amp; Efficiency Mode — Live CPU, RAM, GPU %, EcoQoS throttling, and offline leak alerts">
+            <img src="screenshots/processes.png" alt="Processes and Efficiency Mode screen" loading="lazy" />
+            <figcaption class="gallery-meta">
+              <h4>Processes &amp; Efficiency Mode</h4>
+              <p>Per-app GPU monitoring, EcoQoS throttling, offline memory-leak detection, and 1-click Ask AI.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox="Link-Safe Cleaner — Handle-based TOCTOU-safe folder deletion across user, browser, dev, and system caches">
+            <img src="screenshots/cleaner.png" alt="Link-Safe Cleaner screen" loading="lazy" />
+            <figcaption class="gallery-meta">
+              <h4>Link-Safe Cleaner</h4>
+              <p>Reparse-point-safe cleaning across user temp, browsers, 9 developer caches, and system updates.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox="Power &amp; Reversible Performance Profiles — Game, Focus, and Battery Saver presets with auto-switching">
+            <img src="screenshots/performance.png" alt="Power and Performance Profiles screen" loading="lazy" />
+            <figcaption class="gallery-meta">
+              <h4>Power &amp; Performance Profiles</h4>
+              <p>Game, Focus, and Battery Saver presets with EcoQoS throttling and automatic trigger-app switching.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Anti-Snake-Oil -->
+    <section id="security" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow emerald">Security &amp; Philosophy</span>
+          <h2>Hardened architecture &amp; Anti-"Snake Oil" pledge</h2>
+          <p>Built on real Windows engineering — never gimmicks that degrade performance or expose your machine.</p>
+        </div>
+
+        <div class="security-grid reveal">
+          <div class="pledge-card safe">
+            <h3>🛡️ What PC Optimizer Does</h3>
+            <ul class="pledge-list">
+              <li><span class="dot-ok">✓</span><span><strong>Kernel Client Verification:</strong> Broker verifies the connecting app path via <code>QueryFullProcessImageNameW</code> over a per-SID named pipe (network logons denied).</span></li>
+              <li><span class="dot-ok">✓</span><span><strong>TOCTOU-Safe Deletion:</strong> Opens every file handle with <code>FILE_FLAG_OPEN_REPARSE_POINT</code> and no <code>FILE_SHARE_DELETE</code> so symlinks/junctions can never redirect deletes.</span></li>
+              <li><span class="dot-ok">✓</span><span><strong>Opaque Allowlisted Commands:</strong> Fixed <code>BrokerOperation</code> enum and alphanumeric target IDs — never raw paths or shell commands.</span></li>
+              <li><span class="dot-ok">✓</span><span><strong>Admin-Only Machine Journal:</strong> WiX installer locks <code>%ProgramData%\PCOptimizer</code> with an admin-write-only ACL.</span></li>
+            </ul>
+          </div>
+
+          <div class="pledge-card never">
+            <h3>🚫 What We Will Never Ship</h3>
+            <ul class="pledge-list">
+              <li><span class="dot-no">✕</span><span><strong>No RAM "Cleaners":</strong> Calling <code>EmptyWorkingSet</code> in a loop causes page faults and slows down Windows.</span></li>
+              <li><span class="dot-no">✕</span><span><strong>No Registry "Cleaners":</strong> Zero measurable speed gain and high risk of breaking installed apps.</span></li>
+              <li><span class="dot-no">✕</span><span><strong>No TCP / "Internet Booster" Hacks:</strong> Windows' modern TCP stack auto-tunes better than cargo-cult registry tweaks.</span></li>
+              <li><span class="dot-no">✕</span><span><strong>No Prefetch Clearing or Vulnerable Kernel Drivers:</strong> Never deletes Prefetch and never bundles WinRing0 (CVE-2020-14979).</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="arch-flow reveal" aria-label="Privilege separation architecture">
+          <div class="arch-node">
+            <strong>PCOptimizer.App.exe</strong>
+            <span>WinUI 3 · <code>asInvoker</code> (Standard User)</span>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <div class="arch-node">
+            <strong>Per-SID Named Pipe</strong>
+            <span>Fixed Enum + Opaque Target ID</span>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <div class="arch-node">
+            <strong>PCOptimizer.Broker.exe</strong>
+            <span>Elevated Helper · 2m Idle Exit</span>
+          </div>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <div class="arch-node">
+            <strong>%ProgramData%\PCOptimizer</strong>
+            <span>Admin-Only ACL Change Journal</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install Section -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Get Started in Seconds</span>
+          <h2>Install the MSI or build from source</h2>
+          <p>Self-contained Windows x64 installer with zero prerequisites — or compile locally with the .NET 10 SDK.</p>
+        </div>
+
+        <div class="install-box reveal">
+          <div class="install-tabs" role="tablist">
+            <button class="install-tab active" type="button" data-install="msi">MSI Installer (Recommended)</button>
+            <button class="install-tab" type="button" data-install="source">Build from Source</button>
+          </div>
+
+          <div id="panel-msi" class="install-panel active">
+            <div class="install-cta-row">
+              <a class="btn btn-primary btn-lg" href="https://github.com/tamiz-uddin/pc-optimizer/releases/download/v4.1.0/PCOptimizer-4.1.0-x64.msi">
+                Download PCOptimizer-4.1.0-x64.msi (88.8 MB)
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/tamiz-uddin/pc-optimizer/releases/tag/v4.1.0" target="_blank" rel="noopener noreferrer">
+                Release Notes
+              </a>
+            </div>
+
+            <div class="code-block">
+              <button class="copy-btn" type="button" data-copy="Get-FileHash .\PCOptimizer-4.1.0-x64.msi -Algorithm SHA256">Copy</button>
+              <pre><code># Optional: verify SHA-256 checksum in PowerShell
+Get-FileHash .\PCOptimizer-4.1.0-x64.msi -Algorithm SHA256
+# Expected: 8F7A1AA131504E852C3CE60F5489C9E312AB523EEAACA90A9887D5318D7A9553</code></pre>
+            </div>
+
+            <p class="install-note">
+              Installs into <code>C:\Program Files\PC Optimizer</code> and seamlessly upgrades <code>4.0.x</code> installs.
+              Community releases are currently unsigned, so SmartScreen may prompt — click <strong>More info → Run anyway</strong> after verifying the SHA-256 hash.
+            </p>
+          </div>
+
+          <div id="panel-source" class="install-panel">
+            <div class="code-block">
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/tamiz-uddin/pc-optimizer.git&#10;cd pc-optimizer&#10;dotnet test tests\PCOptimizer.Tests\PCOptimizer.Tests.csproj&#10;.\build-installer.ps1">Copy</button>
+              <pre><code># Clone, run 85 unit tests, and build your own MSI (requires .NET 10 SDK)
+git clone https://github.com/tamiz-uddin/pc-optimizer.git
+cd pc-optimizer
+dotnet test tests\PCOptimizer.Tests\PCOptimizer.Tests.csproj
+.\build-installer.ps1</code></pre>
+            </div>
+
+            <p class="install-note">
+              Publishes a self-contained Release build and compiles <code>artifacts\installer\PCOptimizer-4.1.0-x64.msi</code> via WiX v5.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>PC Optimizer 4</strong> · Built natively with WinUI 3 &amp; .NET 10 · This site loads zero trackers or external scripts.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/tamiz-uddin/pc-optimizer" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/tamiz-uddin/pc-optimizer/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/tamiz-uddin/pc-optimizer/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a>
+        <a href="https://github.com/tamiz-uddin/pc-optimizer/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-bar">
+        <span id="lightboxCaption"></span>
+        <button id="lightboxClose" class="lightbox-close" type="button">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

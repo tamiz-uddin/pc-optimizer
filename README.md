@@ -5,6 +5,9 @@
 <p><strong>A modern, privacy-first Windows 10 &amp; 11 system monitor, cleaner, tuner, and autonomous AI agent — built natively with WinUI 3 &amp; .NET 10.</strong></p>
 
 <p>
+  <a href="https://tamiz-uddin.github.io/pc-optimizer/">
+    <img alt="Website" src="https://img.shields.io/badge/Website-Landing_Page-7C3AED?style=for-the-badge&logo=githubpages&logoColor=white" />
+  </a>
   <a href="https://github.com/tamiz-uddin/pc-optimizer/releases/latest">
     <img alt="Download MSI" src="https://img.shields.io/badge/Download-v4.1.0_MSI_Installer-2563EB?style=for-the-badge&logo=windows11&logoColor=white" />
   </a>
