@@ -60,7 +60,7 @@ public sealed partial class ProcessesPage : Page
         string? path = ProcessesViewModel.FilePathOf(row.Pid);
 
         AiTitle.Text = $"AI Insight — {row.Name} (PID {row.Pid})";
-        AiResponseText.Text = "Analyzing process…";
+        AiResponseView.Markdown = "*Analyzing process…*";
         AiBusy.IsActive = true;
         AiPanel.Visibility = Visibility.Visible;
 
@@ -75,7 +75,7 @@ public sealed partial class ProcessesPage : Page
             row.HasWindow);
 
         AiBusy.IsActive = false;
-        AiResponseText.Text = res.Text;
+        AiResponseView.Markdown = res.Text;
     }
 
     private void CloseAi_Click(object sender, RoutedEventArgs e) => AiPanel.Visibility = Visibility.Collapsed;

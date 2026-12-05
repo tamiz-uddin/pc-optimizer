@@ -3,10 +3,12 @@
     x:Class="PCOptimizer.App.Views.AgentPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:PCOptimizer.App.Controls"
     xmlns:vm="using:PCOptimizer.App.ViewModels">
 
-    <Grid RowSpacing="14" MaxWidth="1180">
+    <Grid RowSpacing="12" MaxWidth="1180">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -14,38 +16,51 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Grid ColumnSpacing="12">
+        <Grid ColumnSpacing="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="2">
                 <TextBlock Text="AI Agent" Style="{StaticResource PageTitleStyle}" />
-                <TextBlock Text="Inspects your live PC with safe read-only tools and prepares one-click actions for your approval."
+                <TextBlock Text="Autonomous inspection across 10 read tools and 14 safe, verified actions (Ctrl+K)."
                            Style="{StaticResource PageSubtitleStyle}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <ComboBox Width="196" ItemsSource="{x:Bind ViewModel.AutonomyOptions}"
+                          SelectedItem="{x:Bind ViewModel.AutonomyMode, Mode=TwoWay}"
+                          ToolTipService.ToolTip="Choose whether safe reversible actions auto-run or wait for approval" />
                 <Button Padding="10,5" CornerRadius="10" Click="OpenAiSettings_Click" ToolTipService.ToolTip="Configure AI provider in Settings">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE99A;" FontSize="12" Foreground="#A855F7" />
                         <TextBlock Text="{x:Bind ViewModel.ProviderBadge, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" />
                     </StackPanel>
                 </Button>
-                <Button Content="Clear" Click="Clear_Click" />
+                <Button Content="New chat" Click="NewChat_Click" />
             </StackPanel>
         </Grid>
 
-        <!-- Starter Mission Prompts (shown when conversation is empty) -->
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16,14"
+        <!-- Zero-setup Offline Agent Onboarding Banner (shown only when AI is Off) -->
+        <InfoBar Grid.Row="1" Title="AI Agent is currently turned off" Severity="Informational"
+                 IsOpen="{x:Bind ViewModel.ShowOffBanner, Mode=OneWay}" IsClosable="False"
+                 Message="Use the Built-in Offline Smart Agent immediately (0 setup, 0 internet), or connect Ollama, Gemini, or LM Studio in Settings.">
+            <InfoBar.ActionButton>
+                <Button Content="Enable Offline Agent" Style="{StaticResource AccentButtonStyle}" Click="EnableOffline_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <!-- 6 Expert Playbooks (shown on new session) -->
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="16,14"
                 Visibility="{x:Bind ViewModel.ShowStarterPrompts, Mode=OneWay}">
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="10">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="QUICK MISSIONS" Style="{StaticResource SectionEyebrowStyle}" />
-                    <TextBlock Text="Pick a goal or type your own instruction below. Mutating actions always ask for your approval first."
+                    <TextBlock Text="EXPERT PLAYBOOKS" Style="{StaticResource SectionEyebrowStyle}" />
+                    <TextBlock Text="Launch a multi-step inspection &amp; optimization mission. Admin &amp; Caution actions always ask your approval."
                                Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <Grid ColumnSpacing="10" RowSpacing="10">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
@@ -55,34 +70,50 @@
                     </Grid.RowDefinitions>
 
                     <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
-                            Tag="Inspect my CPU, RAM, processes, and health, then propose the best safe actions to make my PC faster." Click="Starter_Click">
+                            Tag="Inspect my CPU, RAM, processes, health, and safe caches, then propose the best actions for a full PC tune-up." Click="Starter_Click">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Diagnose slow PC &amp; optimize" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <TextBlock Text="Checks live load, busy background apps, and health warnings" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Full PC Tune-up" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="CPU, RAM, background hogs &amp; caches" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
-                            Tag="Scan all safe temporary, shader, browser, and developer caches, then propose cleaning the biggest safe ones." Click="Starter_Click">
+                            Tag="Scan safe junk caches and analyze stale dev folders and old Downloads, then propose freeing space safely." Click="Starter_Click">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Scan &amp; clean safe junk caches" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <TextBlock Text="Measures reclaimable space before asking approval" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Reclaim Dev &amp; Disk Space" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Temp, stale node_modules &amp; Downloads" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
+                            Tag="Prepare my PC for gaming right now: throttle heavy background apps and activate Game profile." Click="Starter_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Pre-Game Boost" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Game profile + background Eco mode" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Row="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
-                            Tag="Prepare my PC for gaming right now: check heavy background apps to throttle and activate Game profile." Click="Starter_Click">
+                            Tag="Audit my startup items and propose disabling unsigned or unnecessary entries slowing boot." Click="Starter_Click">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Optimize for gaming right now" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <TextBlock Text="Finds background CPU hogs and sets up Game profile" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Startup &amp; Boot Audit" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Reversible toggles for Run keys &amp; tasks" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Button>
 
                     <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
-                            Tag="Audit my startup items and propose disabling any unnecessary or unsigned apps slowing down boot." Click="Starter_Click">
+                            Tag="Check winget for outdated apps and propose updating them safely." Click="Starter_Click">
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Audit startup items slowing boot" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <TextBlock Text="Reviews Run keys, tasks &amp; services with reversible toggles" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Check App Updates" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Finds outdated packages via winget" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10" CornerRadius="10"
+                            Tag="Run a health, security, and 24h activity spike deep dive, and propose hardware health check if needed." Click="Starter_Click">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Health &amp; Spike Deep Dive" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="Crashes, security, SMART &amp; CPU spikes" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -90,7 +121,7 @@
         </Border>
 
         <!-- Conversation & Action Feed -->
-        <ScrollViewer Grid.Row="2" x:Name="ChatScroll" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="3" x:Name="ChatScroll" VerticalScrollBarVisibility="Auto">
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.Messages}" Margin="0,0,14,8">
                 <ItemsRepeater.Layout>
                     <StackLayout Spacing="12" />
@@ -98,7 +129,7 @@
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="vm:AgentEntryRow">
                         <Grid>
-                            <!-- User Message Card -->
+                            <!-- User Message -->
                             <Border Style="{StaticResource SubtleCardStyle}" Padding="16,12" Visibility="{x:Bind IsUser}">
                                 <StackPanel Spacing="4">
                                     <Grid>
@@ -110,7 +141,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Assistant Message + Action Approval Card -->
+                            <!-- Assistant Message + Trace + Actions + Verification + Follow-ups -->
                             <Border Style="{StaticResource CardStyle}" Padding="0" Visibility="{x:Bind IsAssistant}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -128,17 +159,42 @@
                                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
                                         </Grid>
 
-                                        <Border Style="{StaticResource SubtleCardStyle}" Padding="10,6" Visibility="{x:Bind HasTools}">
-                                            <TextBlock Text="{x:Bind ToolsSummary}" Style="{StaticResource CaptionTextBlockStyle}"
-                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextWrapping="Wrap" />
-                                        </Border>
+                                        <!-- Collapsible Live Tool Trace -->
+                                        <Expander Header="{x:Bind TraceHeader}" HorizontalAlignment="Stretch"
+                                                  HorizontalContentAlignment="Stretch" Visibility="{x:Bind HasTraces}" Padding="10,8">
+                                            <ItemsControl ItemsSource="{x:Bind Traces}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:AgentTraceRow">
+                                                        <Grid ColumnSpacing="10" Padding="0,3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{x:Bind Label}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                                            <Border Grid.Column="1" Style="{StaticResource PillBadgeStyle}" Padding="6,0">
+                                                                <TextBlock Text="{x:Bind TimingText}" FontSize="10" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                                            </Border>
+                                                            <TextBlock Grid.Column="2" Text="{x:Bind Summary}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Expander>
 
-                                        <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                        <c:MarkdownBlock Markdown="{x:Bind Text}" />
 
                                         <!-- Proposed Actions Approval Panel -->
                                         <Border Style="{StaticResource SubtleCardStyle}" Padding="14,12" Visibility="{x:Bind HasActions}">
                                             <StackPanel Spacing="10">
-                                                <TextBlock Text="PROPOSED ACTIONS (REVIEW &amp; APPROVE)" Style="{StaticResource SectionEyebrowStyle}" />
+                                                <Grid>
+                                                    <TextBlock Text="PROPOSED ACTIONS" Style="{StaticResource SectionEyebrowStyle}" VerticalAlignment="Center" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                        <HyperlinkButton Content="Select all" Padding="4,2" FontSize="11" Tag="{x:Bind}" Click="SelectAll_Click" />
+                                                        <HyperlinkButton Content="None" Padding="4,2" FontSize="11" Tag="{x:Bind}" Click="SelectNone_Click" />
+                                                    </StackPanel>
+                                                </Grid>
                                                 <ItemsControl ItemsSource="{x:Bind Actions}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:AgentActionRow">
@@ -147,6 +203,7 @@
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="Auto" />
                                                                         <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
                                                                         <ColumnDefinition Width="Auto" />
                                                                     </Grid.ColumnDefinitions>
                                                                     <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" VerticalAlignment="Top" />
@@ -163,7 +220,9 @@
                                                                                    Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold"
                                                                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextWrapping="Wrap" />
                                                                     </StackPanel>
-                                                                    <Border Grid.Column="2" CornerRadius="10" Padding="8,2" VerticalAlignment="Top"
+                                                                    <Button Grid.Column="2" Content="Undo" Padding="8,4" FontSize="11" VerticalAlignment="Top"
+                                                                            Visibility="{x:Bind CanUndo, Mode=OneWay}" Tag="{x:Bind}" Click="InlineUndo_Click" />
+                                                                    <Border Grid.Column="3" CornerRadius="10" Padding="8,2" VerticalAlignment="Top"
                                                                             BorderBrush="{x:Bind RiskBrush}" BorderThickness="1">
                                                                         <TextBlock Text="{x:Bind Risk}" FontSize="10" FontWeight="SemiBold" Foreground="{x:Bind RiskBrush}" />
                                                                     </Border>
@@ -181,8 +240,28 @@
                                                                VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}"
                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                                                 </StackPanel>
+
+                                                <!-- Before -> After Verification Banner -->
+                                                <Border Style="{StaticResource SuccessPillStyle}" Padding="10,5" HorizontalAlignment="Left"
+                                                        Visibility="{x:Bind HasVerification, Mode=OneWay}">
+                                                    <TextBlock Text="{x:Bind VerificationText, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource SystemFillColorSuccessBrush}" TextWrapping="Wrap" />
+                                                </Border>
                                             </StackPanel>
                                         </Border>
+
+                                        <!-- Contextual Follow-up Chips -->
+                                        <ItemsRepeater ItemsSource="{x:Bind FollowUps}" Visibility="{x:Bind HasFollowUps}">
+                                            <ItemsRepeater.Layout>
+                                                <StackLayout Orientation="Horizontal" Spacing="8" />
+                                            </ItemsRepeater.Layout>
+                                            <ItemsRepeater.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Button Content="{x:Bind}" Padding="10,4" CornerRadius="12" FontSize="11"
+                                                            Tag="{x:Bind}" Click="Starter_Click" />
+                                                </DataTemplate>
+                                            </ItemsRepeater.ItemTemplate>
+                                        </ItemsRepeater>
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -192,8 +271,8 @@
             </ItemsRepeater>
         </ScrollViewer>
 
-        <!-- Bottom Prompt Composer -->
-        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="12,10">
+        <!-- Bottom Composer -->
+        <Border Grid.Row="4" Style="{StaticResource CardStyle}" Padding="12,10">
             <StackPanel Spacing="8">
                 <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
                     <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="16" Height="16" />
@@ -207,7 +286,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="PromptBox"
-                             PlaceholderText="Tell the AI Agent what to inspect or optimize (e.g. 'Clean safe caches and flush DNS')…"
+                             PlaceholderText="Ask the AI Agent to inspect, diagnose, clean, or optimize your PC…"
                              Text="{x:Bind ViewModel.PromptText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              KeyDown="PromptBox_KeyDown" />
                     <Button Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="Send_Click">

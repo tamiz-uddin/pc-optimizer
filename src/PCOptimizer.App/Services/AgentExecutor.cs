@@ -1,11 +1,14 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using PCOptimizer.Core;
 using PCOptimizer.Core.AI;
+using PCOptimizer.Core.Apps;
 using PCOptimizer.Core.Broker;
 using PCOptimizer.Core.Cleaning;
 using PCOptimizer.Core.Diagnostics;
 using PCOptimizer.Core.Health;
+using PCOptimizer.Core.Intelligence;
 using PCOptimizer.Core.Journal;
 using PCOptimizer.Core.Monitoring;
 using PCOptimizer.Core.Performance;
@@ -14,21 +17,63 @@ using PCOptimizer.Core.Startup;
 
 namespace PCOptimizer.App.Services;
 
-public sealed record ActionExecutionResult(bool Ok, string Title, string Message);
+public sealed record ActionExecutionResult(
+    bool Ok,
+    string Title,
+    string Message,
+    long BytesFreed = 0,
+    string? UndoJournalEntryId = null,
+    bool UndoRequiresElevation = false);
+
+public sealed record TelemetrySnapshot(
+    double CpuPercent,
+    double MemoryPercent,
+    long SystemDriveFreeBytes,
+    string ActivePlan,
+    string ActiveProfile);
 
 /// <summary>
-/// Executes whitelisted read-only tools for the AI Agent loop and executes user-approved
-/// action tools safely (enforcing protected lists, broker boundaries, and change journaling).
+/// Executes 10 whitelisted read-only tools for the AI Agent loop and 14 safe user-approved
+/// action tools (enforcing opaque IDs, protected lists, broker boundaries, and change journaling).
 /// </summary>
 public static class AgentExecutor
 {
     private static readonly HashSet<string> AllowedPages = new(StringComparer.OrdinalIgnoreCase)
     {
-        "dashboard", "health", "processes", "activity", "performance",
+        "dashboard", "agent", "health", "processes", "activity", "performance",
         "startup", "cleaner", "storage", "apps", "history", "settings",
     };
 
-    // ---------- Read-Only Inspection Tools ----------
+    // Opaque ID -> SmartStorageAdvisor item discovered during this session (no free-form paths ever accepted).
+    private static readonly ConcurrentDictionary<string, StorageRecommendation> AdvisorItems = new(StringComparer.OrdinalIgnoreCase);
+
+    public static TelemetrySnapshot CaptureMetricsSnapshot()
+    {
+        var sys = AppServices.Monitor.LatestSystem;
+        var mem = sys?.Memory ?? SystemMonitor.Memory();
+        string sysDrive = (Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\").TrimEnd('\\');
+        long free = SystemMonitor.ReadDrives().FirstOrDefault(d => d.Name.Equals(sysDrive, StringComparison.OrdinalIgnoreCase))?.FreeBytes ?? 0;
+        string plan = PowerPlanManager.List().FirstOrDefault(p => p.Active)?.Name ?? "Balanced";
+        string profile = AppServices.Profiles.ActiveId ?? "Standard";
+        return new TelemetrySnapshot(sys?.CpuPercent ?? 0, mem.UsedPercent, free, plan, profile);
+    }
+
+    public static string FormatVerificationDelta(TelemetrySnapshot before, TelemetrySnapshot after, long totalBytesFreed)
+    {
+        var parts = new List<string>();
+        if (totalBytesFreed > 0) parts.Add($"Freed {ByteSize.Format(totalBytesFreed)}");
+        long driveGain = after.SystemDriveFreeBytes - before.SystemDriveFreeBytes;
+        if (totalBytesFreed == 0 && driveGain > 1024 * 1024) parts.Add($"System drive +{ByteSize.Format(driveGain)} free");
+        if (Math.Abs(after.MemoryPercent - before.MemoryPercent) >= 1.0)
+            parts.Add($"RAM {before.MemoryPercent:0}% → {after.MemoryPercent:0}%");
+        if (!string.Equals(before.ActivePlan, after.ActivePlan, StringComparison.OrdinalIgnoreCase))
+            parts.Add($"Power: {before.ActivePlan} → {after.ActivePlan}");
+        if (!string.Equals(before.ActiveProfile, after.ActiveProfile, StringComparison.OrdinalIgnoreCase))
+            parts.Add($"Profile: {before.ActiveProfile} → {after.ActiveProfile}");
+        return parts.Count == 0 ? $"Verified: CPU {after.CpuPercent:0}% · RAM {after.MemoryPercent:0}%" : "Verified impact: " + string.Join(" · ", parts);
+    }
+
+    // ---------- 10 Read-Only Inspection Tools ----------
 
     public static Task<string> ExecuteReadToolAsync(AgentToolCall call, CancellationToken ct) =>
         call.Tool.ToLowerInvariant() switch
@@ -38,6 +83,11 @@ public static class AgentExecutor
             "run_health_check" => Task.Run(ReadHealthCheck, ct),
             "scan_cleanup_targets" => Task.Run(ScanCleanupTargets, ct),
             "list_startup_items" => Task.Run(ReadStartupItems, ct),
+            "get_activity_spikes" => Task.Run(ReadActivitySpikes, ct),
+            "analyze_storage_advisor" => Task.Run(() => ReadStorageAdvisor(ct), ct),
+            "list_winget_updates" => Task.Run(ReadWingetUpdates, ct),
+            "list_installed_apps" => Task.Run(() => ReadInstalledApps(call.Arg), ct),
+            "list_recent_history" => Task.Run(ReadRecentHistory, ct),
             _ => Task.FromResult($"Tool '{call.Tool}' is not an allowed read-only tool."),
         };
 
@@ -139,7 +189,83 @@ public static class AgentExecutor
         return sb.ToString().Trim();
     }
 
-    // ---------- User-Approved Action Tools ----------
+    private static string ReadActivitySpikes()
+    {
+        var points = AppServices.Monitor.History.Snapshot();
+        if (points.Count == 0) return "No 24-hour activity history recorded yet.";
+        var spikes = SpikeAnalyzer.FindSpikes(points);
+        if (spikes.Count == 0) return $"Analyzed {points.Count} recorded points; no major CPU spikes detected.";
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"Found {spikes.Count} notable CPU spike(s) across {points.Count} samples:");
+        foreach (var s in spikes)
+            sb.AppendLine($"- {s.Time:HH:mm:ss}: {s.Summary}");
+        return sb.ToString().Trim();
+    }
+
+    private static string ReadStorageAdvisor(CancellationToken ct)
+    {
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string downloads = Path.Combine(profile, "Downloads");
+        var list = SmartStorageAdvisor.Analyze(profile, downloads, ct: ct).Take(15).ToList();
+        AdvisorItems.Clear();
+        if (list.Count == 0) return "No stale developer folders or old large Downloads found.";
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"Found {list.Count} stale storage suggestion(s) totaling {ByteSize.Format(list.Sum(r => r.Bytes))}:");
+        foreach (var item in list)
+        {
+            string id = StableId.For(item.Path);
+            AdvisorItems[id] = item;
+            sb.AppendLine($"- Id={id} Name={item.Name} Size={ByteSize.Format(item.Bytes)} Category={item.Category} AgeDays={item.DaysUntouched}");
+        }
+        return sb.ToString().Trim();
+    }
+
+    private static string ReadWingetUpdates()
+    {
+        var updates = Winget.ListUpgrades();
+        if (updates is null) return "winget is not installed or timed out.";
+        if (updates.Count == 0) return "All winget-tracked apps are up to date.";
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"Found {updates.Count} available winget update(s):");
+        foreach (var u in updates.Take(20))
+            sb.AppendLine($"- Id={u.Id} Name={u.Name} Version={u.Version} -> {u.Available}");
+        return sb.ToString().Trim();
+    }
+
+    private static string ReadInstalledApps(string? filter)
+    {
+        var apps = InstalledApps.List();
+        IEnumerable<InstalledApp> query = apps;
+        if (!string.IsNullOrWhiteSpace(filter))
+            query = query.Where(a => a.Name.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)
+                || (a.Publisher?.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
+
+        var shown = query.OrderByDescending(a => a.SizeBytes ?? 0).Take(25).ToList();
+        if (shown.Count == 0) return "No matching installed desktop apps found.";
+        var sb = new StringBuilder();
+        sb.AppendLine($"Total installed desktop apps: {apps.Count} (showing {shown.Count}):");
+        foreach (var a in shown)
+            sb.AppendLine($"- {a.Name} ({a.Version ?? "?"}) by {a.Publisher ?? "Unknown"} · {(a.SizeBytes is long s ? ByteSize.Format(s) : "size unknown")}");
+        return sb.ToString().Trim();
+    }
+
+    private static string ReadRecentHistory()
+    {
+        var entries = AppServices.UserJournal.Load().OrderByDescending(e => e.Time).Take(15).ToList();
+        if (entries.Count == 0) return "No recent user changes in Change Journal.";
+        var sb = new StringBuilder();
+        foreach (var e in entries)
+        {
+            bool reversible = e.Kind != UndoKind.None && !e.Undone;
+            sb.AppendLine($"- Id={e.Id} Desc={e.Description} Reversible={reversible} Undone={e.Undone}");
+        }
+        return sb.ToString().Trim();
+    }
+
+    // ---------- 14 User-Approved Action Tools ----------
 
     public static async Task<ActionExecutionResult> ExecuteActionAsync(AgentProposedAction action, CancellationToken ct)
     {
@@ -156,6 +282,11 @@ public static class AgentExecutor
                 "set_power_plan" => await Task.Run(() => SetPowerPlan(action), ct),
                 "set_startup_item" => await SetStartupItemAsync(action, ct),
                 "navigate_page" => NavigatePage(action),
+                "recycle_advisor_item" => await Task.Run(() => RecycleAdvisorItem(action), ct),
+                "upgrade_app" => await Task.Run(() => UpgradeApp(action), ct),
+                "undo_history_entry" => await UndoHistoryEntryAsync(action, ct),
+                "create_restore_point" => await CreateRestorePointAsync(action, ct),
+                "run_full_hardware_health" => await RunFullHardwareHealthAsync(action, ct),
                 _ => new ActionExecutionResult(false, action.Title, $"Unsupported action tool '{action.Tool}'."),
             };
         }
@@ -177,7 +308,7 @@ public static class AgentExecutor
         var res = target.Paths.Aggregate(CleanResult.Empty, (acc, p) => acc + FolderCleaner.EmptyFolder(p));
         AppServices.UserJournal.Add($"AI Agent cleaned {target.DisplayName}: {ByteSize.Format(res.BytesFreed)}", UndoKind.None, null, false);
         string skipped = res.Failures > 0 ? $" ({res.Failures} in use skipped)" : "";
-        return new ActionExecutionResult(true, action.Title, $"Freed {ByteSize.Format(res.BytesFreed)} from {target.DisplayName} ({res.FilesDeleted} files{skipped}).");
+        return new ActionExecutionResult(true, action.Title, $"Freed {ByteSize.Format(res.BytesFreed)} from {target.DisplayName} ({res.FilesDeleted} files{skipped}).", res.BytesFreed);
     }
 
     private static async Task<ActionExecutionResult> CleanSystemTargetAsync(AgentProposedAction action, CancellationToken ct)
@@ -195,7 +326,7 @@ public static class AgentExecutor
             return new ActionExecutionResult(false, action.Title, $"System target '{id}' is not permitted via AI Agent (run it manually from Cleaner).");
 
         var res = await AppServices.Broker.SendAsync(op.Value, ct);
-        return new ActionExecutionResult(res.Ok, action.Title, res.Message);
+        return new ActionExecutionResult(res.Ok, action.Title, res.Message, res.BytesFreed);
     }
 
     private static async Task<ActionExecutionResult> FlushDnsAsync(AgentProposedAction action, CancellationToken ct)
@@ -277,7 +408,8 @@ public static class AgentExecutor
             return new ActionExecutionResult(false, action.Title, $"Profile '{id}' was not found.");
 
         string result = AppServices.Profiles.Activate(profile);
-        return new ActionExecutionResult(true, action.Title, result);
+        var lastEntry = AppServices.UserJournal.Load().LastOrDefault(e => e.Kind == UndoKind.PowerScheme && !e.Undone);
+        return new ActionExecutionResult(true, action.Title, result, 0, lastEntry?.Id);
     }
 
     private static ActionExecutionResult SetPowerPlan(AgentProposedAction action)
@@ -297,10 +429,14 @@ public static class AgentExecutor
         if (!PowerPlanManager.SetActive(guid.Value))
             return new ActionExecutionResult(false, action.Title, $"Could not activate {label} (it may not exist on this PC).");
 
+        string? undoId = null;
         if (previous is Guid prev && prev != guid.Value)
-            AppServices.UserJournal.Add($"AI Agent switched power plan to {label}", UndoKind.PowerScheme, new UndoData(PreviousGuid: prev), false);
+        {
+            var entry = AppServices.UserJournal.Add($"AI Agent switched power plan to {label}", UndoKind.PowerScheme, new UndoData(PreviousGuid: prev), false);
+            undoId = entry.Id;
+        }
 
-        return new ActionExecutionResult(true, action.Title, $"Power plan set to {label} (undoable in History).");
+        return new ActionExecutionResult(true, action.Title, $"Power plan set to {label}.", 0, undoId);
     }
 
     private static async Task<ActionExecutionResult> SetStartupItemAsync(AgentProposedAction action, CancellationToken ct)
@@ -317,13 +453,75 @@ public static class AgentExecutor
         if (!item.RequiresElevation)
         {
             var (ok, msg) = await Task.Run(() => StartupManager.SetEnabled(item, enable, AppServices.UserJournal), ct);
-            return new ActionExecutionResult(ok, action.Title, msg);
+            string? undoId = ok ? AppServices.UserJournal.Load().LastOrDefault(e => !e.Undone)?.Id : null;
+            return new ActionExecutionResult(ok, action.Title, msg, 0, undoId);
         }
 
         string rp = await AppServices.EnsureRestorePointAsync();
         var r = await AppServices.Broker.SendAsync(new BrokerRequest(BrokerOperation.SetStartupItemState, item.Id, enable), ct);
         string full = r.Ok && rp.Length > 0 ? $"{r.Message} {rp}" : r.Message;
         return new ActionExecutionResult(r.Ok, action.Title, full);
+    }
+
+    private static ActionExecutionResult RecycleAdvisorItem(AgentProposedAction action)
+    {
+        string id = action.Arg?.Trim() ?? "";
+        // Security: only recycle an opaque ID discovered by analyze_storage_advisor (never arbitrary paths).
+        if (!BrokerProtocol.IsValidTargetId(id) || !AdvisorItems.TryRemove(id, out var item))
+            return new ActionExecutionResult(false, action.Title, "That storage suggestion expired or is invalid. Re-run storage analysis first.");
+
+        if (!RecycleBin.Send([item.Path]))
+            return new ActionExecutionResult(false, action.Title, $"Could not move {item.Name} to the Recycle Bin.");
+
+        AppServices.UserJournal.Add($"AI Agent moved {item.Name} ({ByteSize.Format(item.Bytes)}) to Recycle Bin", UndoKind.None, null, false);
+        return new ActionExecutionResult(true, action.Title, $"Moved {item.Name} ({ByteSize.Format(item.Bytes)}) to the Recycle Bin.", item.Bytes);
+    }
+
+    private static ActionExecutionResult UpgradeApp(AgentProposedAction action)
+    {
+        string id = action.Arg?.Trim() ?? "";
+        if (!Winget.IsValidId(id))
+            return new ActionExecutionResult(false, action.Title, "Invalid winget package ID.");
+
+        var r = Winget.Upgrade(id);
+        if (r.Ok) AppServices.UserJournal.Add($"AI Agent updated {id} via winget", UndoKind.None, null, false);
+        return new ActionExecutionResult(r.Ok, action.Title, r.Ok ? $"Updated {id} successfully." : r.TimedOut ? "winget timed out." : $"winget exited with code {r.ExitCode}.");
+    }
+
+    private static async Task<ActionExecutionResult> UndoHistoryEntryAsync(AgentProposedAction action, CancellationToken ct)
+    {
+        string id = action.Arg?.Trim() ?? "";
+        if (!BrokerProtocol.IsValidTargetId(id))
+            return new ActionExecutionResult(false, action.Title, "Invalid journal entry ID.");
+
+        var userEntry = AppServices.UserJournal.Find(id);
+        if (userEntry is not null)
+        {
+            var (ok, msg) = await Task.Run(() => UndoExecutor.Undo(userEntry, AppServices.UserJournal), ct);
+            return new ActionExecutionResult(ok, action.Title, msg);
+        }
+
+        var r = await AppServices.Broker.SendAsync(new BrokerRequest(BrokerOperation.UndoJournalEntry, id), ct);
+        return new ActionExecutionResult(r.Ok, action.Title, r.Message);
+    }
+
+    private static async Task<ActionExecutionResult> CreateRestorePointAsync(AgentProposedAction action, CancellationToken ct)
+    {
+        var r = await AppServices.Broker.SendAsync(BrokerOperation.CreateRestorePoint, ct);
+        return new ActionExecutionResult(r.Ok, action.Title, r.Message);
+    }
+
+    private static async Task<ActionExecutionResult> RunFullHardwareHealthAsync(AgentProposedAction action, CancellationToken ct)
+    {
+        var r = await AppServices.Broker.SendAsync(BrokerOperation.ReadMachineHealth, ct);
+        if (!r.Ok || r.Health is null)
+            return new ActionExecutionResult(false, action.Title, r.Message);
+
+        var findings = HealthChecker.MachineFindings(r.Health);
+        string summary = findings.Count == 0
+            ? "Hardware health check completed."
+            : string.Join(" · ", findings.Select(f => $"{f.Area}: {f.Title}"));
+        return new ActionExecutionResult(true, action.Title, summary);
     }
 
     private static ActionExecutionResult NavigatePage(AgentProposedAction action)

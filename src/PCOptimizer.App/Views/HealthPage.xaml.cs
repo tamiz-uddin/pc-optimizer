@@ -36,14 +36,14 @@ public sealed partial class HealthPage : Page
 
         if (ViewModel.Findings.Count == 0) await ViewModel.RunBasicAsync();
 
-        AiDoctorText.Text = "Analyzing health & security findings…";
+        AiDoctorView.Markdown = "*Analyzing health & security findings…*";
         AiDoctorBusy.IsActive = true;
         AiDoctorPanel.Visibility = Visibility.Visible;
 
         var findings = ViewModel.Findings.Select(f => f.Finding).ToList();
         var res = await AiAssistant.DiagnoseHealthAsync(AppServices.Settings, findings);
         AiDoctorBusy.IsActive = false;
-        AiDoctorText.Text = res.Text;
+        AiDoctorView.Markdown = res.Text;
     }
 
     private void CloseAiDoctor_Click(object sender, RoutedEventArgs e) => AiDoctorPanel.Visibility = Visibility.Collapsed;

@@ -590,4 +590,118 @@ public class IntelligenceAndAiTests
         Assert.Equal(3, PCOptimizer.Core.Health.HealthChecker.ParseFileTimeAgeDays(bytes, now));
         Assert.Null(PCOptimizer.Core.Health.HealthChecker.ParseFileTimeAgeDays([1, 2, 3], now));
     }
+
+    [Fact]
+    public async Task OfflineSmartAgentRoutesGoalsAndProposesSafeActions()
+    {
+        var settings = new PCOptimizer.Core.Settings.AppSettings { AiProvider = "BuiltIn", AiLanguage = "English" };
+        Assert.True(PCOptimizer.Core.AI.AiAssistant.IsConfigured(settings));
+
+        var result = await PCOptimizer.Core.AI.AiAgent.RunAsync(
+            settings,
+            [],
+            "Prepare my PC for gaming right now",
+            (call, _) => Task.FromResult(call.Tool switch
+            {
+                "get_system_status" => "CPU: 22%\nRAM: 54% (8 GB / 16 GB)",
+                "get_top_processes" => "- PID=777 Name=Updater CPU=14.5% RAM=200 MB GPU=0.0% (Background)",
+                _ => "ok",
+            }));
+
+        Assert.True(result.Ok);
+        Assert.Equal(2, result.Traces.Count);
+        Assert.Contains(result.ProposedActions, a => a.Tool == "activate_profile" && a.Arg == "game");
+        Assert.Contains(result.ProposedActions, a => a.Tool == "throttle_process" && a.Arg == "777");
+        Assert.NotEmpty(result.FollowUps);
+    }
+
+    [Fact]
+    public void AiAgentAutonomyBoundaryBlocksAdminAndCautionAutoRun()
+    {
+        var safeClean = PCOptimizer.Core.AI.AiAgent.NormalizeAction(new("clean_user_target", "user-temp"));
+        var reversibleProfile = PCOptimizer.Core.AI.AiAgent.NormalizeAction(new("activate_profile", "game"));
+        var adminDns = PCOptimizer.Core.AI.AiAgent.NormalizeAction(new("flush_dns"));
+        var cautionKill = PCOptimizer.Core.AI.AiAgent.NormalizeAction(new("end_process", "123", "app"));
+        var cautionUpgrade = PCOptimizer.Core.AI.AiAgent.NormalizeAction(new("upgrade_app", "7zip.7zip"));
+
+        Assert.True(PCOptimizer.Core.AI.AiAgent.IsSafeForAutoExecution(safeClean));
+        Assert.True(PCOptimizer.Core.AI.AiAgent.IsSafeForAutoExecution(reversibleProfile));
+        Assert.False(PCOptimizer.Core.AI.AiAgent.IsSafeForAutoExecution(adminDns));
+        Assert.False(PCOptimizer.Core.AI.AiAgent.IsSafeForAutoExecution(cautionKill));
+        Assert.False(PCOptimizer.Core.AI.AiAgent.IsSafeForAutoExecution(cautionUpgrade));
+
+        Assert.Equal(10, PCOptimizer.Core.AI.AiAgent.ReadOnlyTools.Count);
+        Assert.Equal(14, PCOptimizer.Core.AI.AiAgent.ActionTools.Count);
+    }
+
+    [Fact]
+    public void AgentSessionStorePersistsRedactsAndTrims()
+    {
+        string dir = Directory.CreateTempSubdirectory("pcopt-sessions-").FullName;
+        try
+        {
+            var store = new PCOptimizer.Core.AI.AgentSessionStore(Path.Combine(dir, "agent-sessions.json"));
+            string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            for (int i = 0; i < 25; i++)
+            {
+                store.Upsert(new PCOptimizer.Core.AI.SavedAgentSession(
+                    $"s{i}", $"Session {i}", DateTimeOffset.Now,
+                    [new PCOptimizer.Core.AI.SavedAgentMessage(true, "10:00", $"Checked {profile}\\Downloads")]));
+            }
+            var loaded = store.LoadAll();
+            Assert.Equal(20, loaded.Count);
+            Assert.Equal("s24", loaded[0].Id);
+            Assert.Contains("%USERPROFILE%", loaded[0].Messages[0].Text);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void ParsesOpenAiCompatibleChatResponseAndValidatesUrl()
+    {
+        Assert.True(PCOptimizer.Core.AI.AiAgent.IsValidOpenAiBaseUrl("http://localhost:1234/v1", out _));
+        Assert.True(PCOptimizer.Core.AI.AiAgent.IsValidOpenAiBaseUrl("https://api.openai.com/v1", out _));
+        Assert.False(PCOptimizer.Core.AI.AiAgent.IsValidOpenAiBaseUrl("ftp://bad.host", out _));
+
+        var parsed = PCOptimizer.Core.AI.AiAgent.ParseOpenAi("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"reply\\\":\\\"ok\\\"}\"}}]}");
+        Assert.Equal("{\"reply\":\"ok\"}", parsed?.Choices?[0].Message?.Content);
+    }
+
+    [Fact]
+    public void MarkdownParserHandlesBoldHeadingsListsCodeBlocksTablesAndInlines()
+    {
+        const string md = """
+            **1. Overall Summary**
+            Your PC is healthy with `58%` RAM used.
+
+            **2. Top Priority Fixes**
+            1. **Restart your computer:** Save work and reboot.
+            2. **Enable Secure Boot:** Open *BIOS/UEFI*.
+              - Sub-item with ~~old~~ and [Docs](https://learn.microsoft.com)
+
+            > Keep Defender enabled.
+
+            | Metric | Value |
+            | --- | --- |
+            | CPU | 3% |
+
+            ```powershell
+            ipconfig /flushdns
+            ```
+            """;
+
+        var blocks = PCOptimizer.Core.AI.MarkdownParser.Parse(md);
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.Heading && b.RawText == "1. Overall Summary");
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.Heading && b.RawText == "2. Top Priority Fixes");
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.NumberedItem && b.Marker == "1"
+            && b.Inlines!.Any(i => i.Kind == PCOptimizer.Core.AI.MdInlineKind.Bold && i.Text == "Restart your computer:"));
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.BulletItem && b.Level == 1
+            && b.Inlines!.Any(i => i.Kind == PCOptimizer.Core.AI.MdInlineKind.Link && i.Url == "https://learn.microsoft.com"));
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.Blockquote);
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.Table && b.TableRows!.Count == 2);
+        Assert.Contains(blocks, b => b.Kind == PCOptimizer.Core.AI.MdBlockKind.CodeBlock && b.Marker == "powershell");
+    }
 }

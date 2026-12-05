@@ -25,5 +25,8 @@ namespace PCOptimizer.Core;
 [JsonSerializable(typeof(GeminiResponse))]
 [JsonSerializable(typeof(OllamaJsonRequest))]
 [JsonSerializable(typeof(GeminiJsonRequest))]
+[JsonSerializable(typeof(OpenAiChatRequest))]
+[JsonSerializable(typeof(OpenAiChatResponse))]
 [JsonSerializable(typeof(AgentTurnResponse))]
+[JsonSerializable(typeof(List<SavedAgentSession>))]
 internal sealed partial class CoreJsonContext : JsonSerializerContext;

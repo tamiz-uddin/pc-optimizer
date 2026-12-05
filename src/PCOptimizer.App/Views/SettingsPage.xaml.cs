@@ -34,8 +34,8 @@ public sealed partial class SettingsPage : Page
         SelectByTag(AiProviderBox, s.AiProvider);
         SelectByTag(AiLanguageBox, s.AiLanguage);
         AiModelBox.Text = s.AiModel;
-        AiOllamaUrlBox.Text = s.AiOllamaUrl;
-        UpdateAiPanelVisibility(s.AiProvider, hasSavedKey: !string.IsNullOrWhiteSpace(s.AiApiKeyProtected));
+        AiOllamaUrlBox.Text = s.AiProvider == "OpenAI" ? s.AiOpenAiBaseUrl : s.AiOllamaUrl;
+        UpdateAiPanelVisibility(s.AiProvider);
         _loading = false;
     }
 
@@ -55,29 +55,49 @@ public sealed partial class SettingsPage : Page
     private string SelectedProvider() => (AiProviderBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "Off";
     private string SelectedLanguage() => (AiLanguageBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "English";
 
-    private void UpdateAiPanelVisibility(string provider, bool hasSavedKey)
+    private void UpdateAiPanelVisibility(string provider)
     {
-        bool off = provider.Equals("Off", StringComparison.OrdinalIgnoreCase);
-        bool gemini = provider.Equals("Gemini", StringComparison.OrdinalIgnoreCase);
-        AiConfigPanel.Visibility = off ? Visibility.Collapsed : Visibility.Visible;
-        AiOllamaUrlBox.Visibility = gemini ? Visibility.Collapsed : Visibility.Visible;
-        AiApiKeyBox.Visibility = gemini ? Visibility.Visible : Visibility.Collapsed;
-        AiClearKeyButton.Visibility = gemini && hasSavedKey ? Visibility.Visible : Visibility.Collapsed;
-        AiApiKeyBox.PlaceholderText = hasSavedKey ? "Key saved securely (enter new key to replace)" : "Paste Gemini API key…";
+        var s = AppServices.Settings;
+        bool offOrBuiltIn = provider is "Off" or "BuiltIn";
+        bool ollama = provider == "Ollama";
+        bool gemini = provider == "Gemini";
+        bool openAi = provider == "OpenAI";
+
+        bool hasSavedKey = gemini
+            ? !string.IsNullOrWhiteSpace(s.AiApiKeyProtected)
+            : openAi && !string.IsNullOrWhiteSpace(s.AiOpenAiKeyProtected);
+
+        AiConfigPanel.Visibility = offOrBuiltIn ? Visibility.Collapsed : Visibility.Visible;
+        AiOllamaUrlBox.Visibility = ollama || openAi ? Visibility.Visible : Visibility.Collapsed;
+        AiOllamaUrlBox.Header = openAi ? "OpenAI-compatible base URL" : "Ollama localhost URL";
+        AiOllamaUrlBox.PlaceholderText = openAi ? "http://localhost:1234/v1 or https://api.openai.com/v1" : "http://localhost:11434";
+
+        AiApiKeyBox.Visibility = gemini || openAi ? Visibility.Visible : Visibility.Collapsed;
+        AiApiKeyBox.Header = openAi ? "Bearer API key (optional for local LM Studio; encrypted via DPAPI)" : "Gemini API key (stored encrypted via DPAPI)";
+        AiApiKeyBox.PlaceholderText = hasSavedKey ? "Key saved securely (enter new key to replace)" : "Paste API key…";
+        AiClearKeyButton.Visibility = (gemini || openAi) && hasSavedKey ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void AiProvider_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading) return;
         string provider = SelectedProvider();
-        // Switch default model name automatically when changing providers.
-        if (provider == "Gemini" && (string.IsNullOrWhiteSpace(AiModelBox.Text) || AiModelBox.Text == "llama3.2"))
-            AiModelBox.Text = "gemini-2.5-flash";
-        else if (provider == "Ollama" && (string.IsNullOrWhiteSpace(AiModelBox.Text) || AiModelBox.Text.StartsWith("gemini", StringComparison.OrdinalIgnoreCase)))
-            AiModelBox.Text = "llama3.2";
+        var s = AppServices.Settings;
 
+        if (provider == "Gemini" && (string.IsNullOrWhiteSpace(AiModelBox.Text) || AiModelBox.Text is "llama3.2" or "gpt-4o-mini"))
+            AiModelBox.Text = "gemini-2.5-flash";
+        else if (provider == "Ollama" && (string.IsNullOrWhiteSpace(AiModelBox.Text) || AiModelBox.Text.StartsWith("gemini", StringComparison.OrdinalIgnoreCase) || AiModelBox.Text == "gpt-4o-mini"))
+            AiModelBox.Text = "llama3.2";
+        else if (provider == "OpenAI" && (string.IsNullOrWhiteSpace(AiModelBox.Text) || AiModelBox.Text is "llama3.2" or "gemini-2.5-flash"))
+            AiModelBox.Text = "gpt-4o-mini";
+
+        if (provider == "Ollama") AiOllamaUrlBox.Text = s.AiOllamaUrl;
+        else if (provider == "OpenAI") AiOllamaUrlBox.Text = s.AiOpenAiBaseUrl;
+
+        AiApiKeyBox.Password = "";
+        _apiKeyDirty = false;
         SaveAiSettings();
-        UpdateAiPanelVisibility(provider, !string.IsNullOrWhiteSpace(AppServices.Settings.AiApiKeyProtected));
+        UpdateAiPanelVisibility(provider);
     }
 
     private void AiApiKey_Changed(object sender, RoutedEventArgs e)
@@ -99,32 +119,48 @@ public sealed partial class SettingsPage : Page
     private void SaveAiSettings()
     {
         var old = AppServices.Settings;
-        string protectedKey = old.AiApiKeyProtected;
+        string provider = SelectedProvider();
+        string geminiKey = old.AiApiKeyProtected;
+        string openAiKey = old.AiOpenAiKeyProtected;
+
         if (_apiKeyDirty && !string.IsNullOrWhiteSpace(AiApiKeyBox.Password))
         {
-            protectedKey = SecretStore.Protect(AiApiKeyBox.Password.Trim());
+            string cipher = SecretStore.Protect(AiApiKeyBox.Password.Trim());
+            if (provider == "Gemini") geminiKey = cipher;
+            else if (provider == "OpenAI") openAiKey = cipher;
             AiApiKeyBox.Password = "";
             _apiKeyDirty = false;
         }
 
-        string provider = SelectedProvider();
+        string ollamaUrl = provider == "Ollama" && !string.IsNullOrWhiteSpace(AiOllamaUrlBox.Text)
+            ? AiOllamaUrlBox.Text.Trim()
+            : old.AiOllamaUrl;
+        string openAiUrl = provider == "OpenAI" && !string.IsNullOrWhiteSpace(AiOllamaUrlBox.Text)
+            ? AiOllamaUrlBox.Text.Trim()
+            : old.AiOpenAiBaseUrl;
+
         AppServices.SaveSettings(old with
         {
             AiProvider = provider,
             AiLanguage = SelectedLanguage(),
             AiModel = AiModelBox.Text.Trim(),
-            AiOllamaUrl = string.IsNullOrWhiteSpace(AiOllamaUrlBox.Text) ? "http://localhost:11434" : AiOllamaUrlBox.Text.Trim(),
-            AiApiKeyProtected = protectedKey,
+            AiOllamaUrl = ollamaUrl,
+            AiOpenAiBaseUrl = openAiUrl,
+            AiApiKeyProtected = geminiKey,
+            AiOpenAiKeyProtected = openAiKey,
         });
-        UpdateAiPanelVisibility(provider, !string.IsNullOrWhiteSpace(protectedKey));
+        UpdateAiPanelVisibility(provider);
     }
 
     private void AiClearKey_Click(object sender, RoutedEventArgs e)
     {
         AiApiKeyBox.Password = "";
         _apiKeyDirty = false;
-        AppServices.SaveSettings(AppServices.Settings with { AiApiKeyProtected = "" });
-        UpdateAiPanelVisibility(SelectedProvider(), hasSavedKey: false);
+        string provider = SelectedProvider();
+        AppServices.SaveSettings(provider == "OpenAI"
+            ? AppServices.Settings with { AiOpenAiKeyProtected = "" }
+            : AppServices.Settings with { AiApiKeyProtected = "" });
+        UpdateAiPanelVisibility(provider);
         AiStatusText.Text = "Saved API key cleared.";
     }
 

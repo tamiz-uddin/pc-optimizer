@@ -103,8 +103,7 @@
                         <TextBlock x:Name="AiTitle" Text="AI Startup Insight" Style="{StaticResource BodyStrongTextBlockStyle}" />
                         <ProgressRing x:Name="AiBusy" Width="16" Height="16" IsActive="False" />
                     </StackPanel>
-                    <TextBlock x:Name="AiResponseText" TextWrapping="Wrap" IsTextSelectionEnabled="True"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <c:MarkdownBlock x:Name="AiResponseView" />
                 </StackPanel>
                 <Button Grid.Column="2" Content="Close" VerticalAlignment="Top" Click="CloseAi_Click" />
             </Grid>

@@ -36,13 +36,13 @@ public sealed partial class StartupPage : Page
         }
 
         AiTitle.Text = $"AI Startup Insight — {row.Name}";
-        AiResponseText.Text = "Analyzing startup entry…";
+        AiResponseView.Markdown = "*Analyzing startup entry…*";
         AiBusy.IsActive = true;
         AiPanel.Visibility = Visibility.Visible;
 
         var res = await AiAssistant.ExplainStartupItemAsync(AppServices.Settings, row.Item);
         AiBusy.IsActive = false;
-        AiResponseText.Text = res.Text;
+        AiResponseView.Markdown = res.Text;
     }
 
     private void CloseAi_Click(object sender, RoutedEventArgs e) => AiPanel.Visibility = Visibility.Collapsed;

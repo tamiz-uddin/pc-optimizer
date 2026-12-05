@@ -45,8 +45,10 @@ public static class AiAssistant
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
 
     public static bool IsConfigured(AppSettings s) =>
-        s.AiProvider.Equals("Ollama", StringComparison.OrdinalIgnoreCase)
-        || (s.AiProvider.Equals("Gemini", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(SecretStore.Unprotect(s.AiApiKeyProtected)));
+        s.AiProvider.Equals("BuiltIn", StringComparison.OrdinalIgnoreCase)
+        || s.AiProvider.Equals("Ollama", StringComparison.OrdinalIgnoreCase)
+        || (s.AiProvider.Equals("Gemini", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(SecretStore.Unprotect(s.AiApiKeyProtected)))
+        || (s.AiProvider.Equals("OpenAI", StringComparison.OrdinalIgnoreCase) && AiAgent.IsValidOpenAiBaseUrl(s.AiOpenAiBaseUrl, out _));
 
     public static Task<AiResult> ExplainProcessAsync(
         AppSettings settings,
@@ -140,7 +142,10 @@ public static class AiAssistant
     private static async Task<AiResult> AskAsync(AppSettings settings, string system, string prompt, CancellationToken ct)
     {
         if (settings.AiProvider.Equals("Off", StringComparison.OrdinalIgnoreCase))
-            return new AiResult(false, "AI Assistant is turned off. Enable Local Ollama or Gemini API in Settings.");
+            return new AiResult(false, "AI Assistant is turned off. Enable Built-in Offline Agent, Local Ollama, Gemini, or OpenAI-compatible server in Settings.");
+
+        if (settings.AiProvider.Equals("BuiltIn", StringComparison.OrdinalIgnoreCase))
+            return new AiResult(true, "Built-in Offline Smart Agent is active (100% local, zero network calls). For detailed prose explanations of arbitrary processes, switch to Local Ollama, Gemini, or OpenAI-compatible in Settings.");
 
         try
         {
@@ -148,6 +153,8 @@ public static class AiAssistant
                 return await AskOllamaAsync(settings, system, prompt, ct).ConfigureAwait(false);
             if (settings.AiProvider.Equals("Gemini", StringComparison.OrdinalIgnoreCase))
                 return await AskGeminiAsync(settings, system, prompt, ct).ConfigureAwait(false);
+            if (settings.AiProvider.Equals("OpenAI", StringComparison.OrdinalIgnoreCase))
+                return await AiAgent.CallOpenAiAsync(settings, system, prompt, jsonMode: false, ct).ConfigureAwait(false);
             return new AiResult(false, $"Unknown AI provider: {settings.AiProvider}");
         }
         catch (TaskCanceledException)

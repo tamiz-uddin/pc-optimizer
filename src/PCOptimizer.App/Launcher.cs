@@ -16,9 +16,10 @@ internal static class RootLauncher
             Path.Combine(root, @"v4\artifacts\publish\PCOptimizer.App.exe"),
         };
 
+        // Compare the compiled .dll timestamp (apphost .exe is often not rewritten on incremental builds).
         string target = candidates
             .Where(File.Exists)
-            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .OrderByDescending(BuildTimestampUtc)
             .FirstOrDefault();
 
         if (target == null)
@@ -34,6 +35,12 @@ internal static class RootLauncher
 
         using (Process.Start(psi)) { }
         return 0;
+    }
+
+    private static DateTime BuildTimestampUtc(string exePath)
+    {
+        string dll = Path.ChangeExtension(exePath, ".dll");
+        return File.Exists(dll) ? File.GetLastWriteTimeUtc(dll) : File.GetLastWriteTimeUtc(exePath);
     }
 
     private static string QuoteArg(string arg)

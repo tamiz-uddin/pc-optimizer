@@ -24,7 +24,7 @@
                     </StackPanel>
 
                     <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Text="Off by default. Choose Local Ollama for 100% offline AI on localhost, or bring your own Gemini API key (encrypted with Windows DPAPI). Paths are redacted before sending." />
+                               Text="Off by default. Choose Built-in Offline Agent (zero setup), Local Ollama (localhost), Google Gemini API, or any OpenAI-compatible server (LM Studio / OpenRouter / OpenAI). Keys are encrypted with Windows DPAPI." />
 
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
@@ -33,8 +33,10 @@
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="AiProviderBox" Header="AI Provider" HorizontalAlignment="Stretch" SelectionChanged="AiProvider_Changed">
                             <ComboBoxItem Content="Off" Tag="Off" />
-                            <ComboBoxItem Content="Local Ollama (100% Offline)" Tag="Ollama" />
+                            <ComboBoxItem Content="Built-in Offline Smart Agent (Zero Setup)" Tag="BuiltIn" />
+                            <ComboBoxItem Content="Local Ollama (100% Offline LLM)" Tag="Ollama" />
                             <ComboBoxItem Content="Google Gemini API (BYOK)" Tag="Gemini" />
+                            <ComboBoxItem Content="OpenAI-Compatible (LM Studio / OpenAI / OpenRouter)" Tag="OpenAI" />
                         </ComboBox>
                         <ComboBox x:Name="AiLanguageBox" Grid.Column="1" Header="Response Language" HorizontalAlignment="Stretch" SelectionChanged="AiSettingsChanged">
                             <ComboBoxItem Content="English" Tag="English" />
@@ -48,10 +50,10 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="AiModelBox" Header="Model name" PlaceholderText="e.g. llama3.2 or gemini-2.5-flash" LostFocus="AiSettingsChanged" />
-                            <TextBox x:Name="AiOllamaUrlBox" Grid.Column="1" Header="Ollama localhost URL" PlaceholderText="http://localhost:11434" LostFocus="AiSettingsChanged" />
-                            <PasswordBox x:Name="AiApiKeyBox" Grid.Column="1" Header="Gemini API key (stored encrypted)" PlaceholderText="Paste API key…" PasswordChanged="AiApiKey_Changed" Visibility="Collapsed" />
+                            <TextBox x:Name="AiModelBox" Header="Model name" PlaceholderText="e.g. llama3.2, gemini-2.5-flash, gpt-4o-mini" LostFocus="AiSettingsChanged" />
+                            <TextBox x:Name="AiOllamaUrlBox" Grid.Column="1" Header="Base URL" PlaceholderText="http://localhost:11434" LostFocus="AiSettingsChanged" />
                         </Grid>
+                        <PasswordBox x:Name="AiApiKeyBox" Header="API key (stored encrypted via Windows DPAPI)" PlaceholderText="Paste API key…" PasswordChanged="AiApiKey_Changed" Visibility="Collapsed" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="AiSaveButton" Content="Save AI settings" Style="{StaticResource AccentButtonStyle}" Click="AiSave_Click" />
                             <Button x:Name="AiTestButton" Content="Test connection" Click="AiTest_Click" />
