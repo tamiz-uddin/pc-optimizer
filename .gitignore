@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+artifacts/
+*.msi
+*.wixpdb
+
+# IDE and user files
+.vs/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+
+# Test results
+TestResults/
+*.trx
+
+# Local settings and secrets
+.env
+*.pfx
+*.snk
+.claude/settings.local.json

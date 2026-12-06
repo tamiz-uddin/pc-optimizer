@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PCOptimizer.App/PCOptimizer.App.csproj" />
+    <Project Path="src/PCOptimizer.Broker/PCOptimizer.Broker.csproj" />
+    <Project Path="src/PCOptimizer.Core/PCOptimizer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PCOptimizer.Tests/PCOptimizer.Tests.csproj" />
+  </Folder>
+</Solution>

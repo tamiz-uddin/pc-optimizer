@@ -1,0 +1,21 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Builds PCOptimizer-4.0.1-x64.msi from artifacts\publish (run build-installer.ps1, which publishes first).
+    WiX v5 is used deliberately: it is MS-RL licensed with no extra EULA to accept at build time.
+  -->
+  <PropertyGroup>
+    <OutputName>PCOptimizer-4.0.1-x64</OutputName>
+    <Platform>x64</Platform>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\</PublishDir>
+    <DefineConstants>PublishDir=$(PublishDir)</DefineConstants>
+    <OutputPath>$(MSBuildThisFileDirectory)..\artifacts\installer\</OutputPath>
+    <SuppressValidation>false</SuppressValidation>
+    <!--
+      ICE03: some Windows App SDK runtime DLLs carry multi-language version resources, which do not fit
+      the File table's Language column. The value is only used for file-version comparison, so it is
+      safe to ignore for files that ship and update together.
+    -->
+    <SuppressIces>ICE03</SuppressIces>
+  </PropertyGroup>
+</Project>

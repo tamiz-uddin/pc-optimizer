@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- WinExe: no console window flashes up when the app starts the helper. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Keep in step with PCOptimizer.App and installer\Package.wxs. -->
+    <Version>4.0.1</Version>
+  </PropertyGroup>
+
+  <!-- Release: Native AOT with -p:NativeAot=true (needs the C++ linker), otherwise one trimmed self-contained file. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <DebugType>none</DebugType>
+    <PublishAot Condition="'$(NativeAot)' == 'true'">true</PublishAot>
+    <PublishSingleFile Condition="'$(NativeAot)' != 'true'">true</PublishSingleFile>
+    <EnableCompressionInSingleFile Condition="'$(NativeAot)' != 'true'">true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PCOptimizer.Core\PCOptimizer.Core.csproj" />
+  </ItemGroup>
+
+</Project>

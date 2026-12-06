@@ -1,0 +1,56 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    Per-machine install into Program Files. The broker's client-path check relies on the install
+    folder being writable by administrators only, which Program Files guarantees.
+    UpgradeCode must never change between versions.
+  -->
+  <Package Name="PC Optimizer"
+           Manufacturer="PC Optimizer"
+           Version="4.0.1"
+           UpgradeCode="6F2C1A0E-6E0B-4F0A-9A51-3C6B3B2C9D41"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of PC Optimizer is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Advertised shortcuts need the icon's extension to match the key file's (ICE50), so take it from the exe. -->
+    <Icon Id="AppIcon.exe" SourceFile="$(PublishDir)PCOptimizer.App.exe" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PC Optimizer">
+        <Directory Id="BrokerFolder" Name="broker" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <!-- Admin-only data folder for the broker's change journal and logs (see SecureFolder.Sddl). -->
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="MachineDataFolder" Name="PCOptimizer" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="PC Optimizer" Level="1">
+      <Files Directory="INSTALLFOLDER" Include="$(PublishDir)**">
+        <Exclude Files="$(PublishDir)PCOptimizer.App.exe" />
+        <Exclude Files="$(PublishDir)broker\**" />
+      </Files>
+      <Files Directory="BrokerFolder" Include="$(PublishDir)broker\**" />
+
+      <Component Directory="INSTALLFOLDER">
+        <File Id="AppExe" Source="$(PublishDir)PCOptimizer.App.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="PC Optimizer"
+                    Description="Monitor, clean and tune your PC" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="AppIcon.exe" />
+        </File>
+      </Component>
+
+      <Component Id="MachineDataFolderAcl" Directory="MachineDataFolder" Guid="2B0F6B8E-4C0D-4E8B-8B3B-6A5E4F1D2C11">
+        <CreateFolder>
+          <PermissionEx Sddl="O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)" />
+        </CreateFolder>
+      </Component>
+    </Feature>
+  </Package>
+</Wix>

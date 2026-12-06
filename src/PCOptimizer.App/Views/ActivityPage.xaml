@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PCOptimizer.App.Views.ActivityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="using:PCOptimizer.App.Controls">
+
+    <Grid RowSpacing="16" MaxWidth="1100">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Text="Activity" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock Grid.Row="1" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Text="What was busy while you were away. Kept in memory for up to 24 hours while PC Optimizer runs (including in the tray); nothing is written to disk." />
+
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Total CPU" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <c:Sparkline x:Name="CpuChart" Height="120" />
+                <Slider x:Name="TimeSlider" Minimum="0" ValueChanged="TimeSlider_ValueChanged" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock x:Name="TimeText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <Button Content="Refresh" Click="Refresh_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Grid.Row="3" Text="Busiest processes at that moment" Style="{StaticResource SubtitleTextBlockStyle}" />
+        <ListView Grid.Row="4" x:Name="TopList" SelectionMode="None" />
+    </Grid>
+</Page>

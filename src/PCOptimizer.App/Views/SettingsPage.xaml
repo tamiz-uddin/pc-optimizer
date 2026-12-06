@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PCOptimizer.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="1100">
+            <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Running in the background" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch x:Name="TrayToggle" Header="Keep running in the notification area when the window is closed" Toggled="Changed" />
+                    <ToggleSwitch x:Name="StartToggle" Header="Start with Windows (in the notification area)" Toggled="Changed" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Alerts" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch x:Name="DiskToggle" Header="A drive has less than 10% free" Toggled="Changed" />
+                    <ToggleSwitch x:Name="RunawayToggle" Header="An app uses over 50% CPU for 2 minutes" Toggled="Changed" />
+                    <ToggleSwitch x:Name="MemoryToggle" Header="Memory is nearly exhausted" Toggled="Changed" />
+                    <ToggleSwitch x:Name="RestartToggle" Header="A restart has been pending for over 3 days" Toggled="Changed" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Scheduled cleanup" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch x:Name="ScheduleToggle" Header="Clean temporary files, shader caches and crash dumps every Sunday" Toggled="Schedule_Toggled" />
+                    <TextBlock x:Name="ScheduleText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Runs as you, only while you're signed in, and never needs administrator permission." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="About" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="PC Optimizer 4.0" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Runs as your user account. Admin tasks ask for permission each session and run in a separate helper. Nothing is sent over the internet except winget update checks you start yourself." />
+                    <HyperlinkButton Content="Open log folder" Click="OpenLogs_Click" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
